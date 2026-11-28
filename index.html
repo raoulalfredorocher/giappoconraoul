@@ -130,6 +130,18 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .kcat summary svg{width:20px;height:20px;color:var(--muted);transition:transform .15s;flex:none}
 .kcat[open] summary svg{transform:rotate(90deg)}
 .kcat .kgrid{padding:0 12px 14px}
+.pick[aria-checked="true"] span{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 4px var(--surface)}
+.kcat summary .pick{margin:-8px -10px -8px -2px}
+.ksearch{margin:4px 0 14px;-webkit-appearance:none;appearance:none}
+.kgrid.ka{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.kpc{position:relative}
+.kpc .kc{width:100%;min-height:96px;padding:10px 4px 8px}
+.kpc .kc .k{font-size:2.1rem}
+.kpc .kc .ro{font-size:.72rem;color:var(--muted)}
+.kpc.on .kc{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.kpc .kpk{position:absolute;top:-4px;right:-4px;width:36px;height:36px}
+.kpc .kpk span{width:20px;height:20px;background:var(--surface)}
+.kpc .kpk[aria-checked="true"] span{background:var(--accent);border-color:var(--accent)}
 
 /* esercizi */
 .quiz{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"side" "fb" "pad"}
@@ -363,7 +375,7 @@ if(cfg&&cfg.apiKey){
   }catch(e){console.warn('Firebase non raggiungibile: si lavora sul dispositivo',e);}
 }
 </script>
-<script src="app.js?v=479d9f35"></script>
+<script src="app.js?v=5e142203"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

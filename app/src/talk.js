@@ -1,13 +1,13 @@
 // Parla: l'app mostra un kana, una parola o un kanji; si legge a voce premendo il microfono.
 // Riconoscimento vocale del browser (Web Speech API, giapponese): Safari su iPhone/iPad, Chrome/Edge sul computer.
-import { ROWS, WORDS, KANJI, romaji, rowOf } from './data.js';
+import { ROWS, WORDS, KANJI, KALL, KMAP, romaji, rowOf } from './data.js';
 import { S, record, pick, setUi } from './store.js';
 import { speak, stopSpeech, setMicMode } from './speech.js';
 import { lang } from './i18n.js';
 import { $, $$, esc, IC, toast } from './ui.js';
 import { matches, addReadings } from './talkmatch.js';
 
-addReadings(KANJI);
+addReadings(KALL);
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 const IOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const STANDALONE = () => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } };
@@ -19,11 +19,11 @@ const TX = {
     denied: 'Il microfono non è permesso. Consentilo per questo sito e riprova.',
     pwa: 'Dall’icona Home il microfono può non funzionare: apri il sito in Safari.',
     dict: 'Su iPhone/iPad attiva Dettatura: Impostazioni › Generali › Tastiera.',
-    net: 'Il riconoscimento vocale ha bisogno di internet.', noAudio: 'Il microfono non si è acceso. Tocca di nuovo; se succede ancora, controlla in Impostazioni › Safari › Microfono.', busy: 'Il microfono è usato da un’altra app. Chiudila e riprova.', noRows: 'Scegli almeno una riga nell’Alfabeto.' },
+    net: 'Il riconoscimento vocale ha bisogno di internet.', noAudio: 'Il microfono non si è acceso. Tocca di nuovo; se succede ancora, controlla in Impostazioni › Safari › Microfono.', busy: 'Il microfono è usato da un’altra app. Chiudila e riprova.', noRows: 'Scegli almeno una riga nell’Alfabeto.', noKanji: 'Scegli i kanji' },
   ja: { talk: '話す', talkSub: 'こえに 出して 読む', letters: '文字', words: 'ことば', tap: 'タップして 読む', listening: 'きいています…', ok: 'せいかい！',
     again: 'もう一度', heard: 'きこえた', none: 'きこえませんでした。', listen: 'きく', skip: 'つぎへ',
     noSR: 'この ブラウザは 音声認識が ありません。', denied: 'マイクを 許可してください。', pwa: 'Safari で ひらいてください。',
-    dict: '音声入力を オンにしてください。', net: 'インターネットが ひつようです。', noAudio: 'マイクが つきませんでした。', busy: 'マイクが ほかの アプリで つかわれています。', noRows: '五十音で ぎょうを えらんでください。' },
+    dict: '音声入力を オンにしてください。', net: 'インターネットが ひつようです。', noAudio: 'マイクが つきませんでした。', busy: 'マイクが ほかの アプリで つかわれています。', noRows: '五十音で ぎょうを えらんでください。', noKanji: '漢字を えらぶ' },
 };
 export const tt = k => (TX[lang()] || TX.it)[k] || TX.it[k];
 const MIC = '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>';
@@ -33,7 +33,7 @@ let T = null, timer = null, advT = null;
 // ---- elementi ----
 function pool() {
   const sc = T.script;
-  if (sc === 'kanji') return KANJI.map(k => ({ key: 'kanji:' + k.k, show: k.k, reads: [k.yomi], ro: k.ro, it: k.it, say: k.yomi }));
+  if (sc === 'kanji') return S.sel.kanji.list.map(c => KMAP.get(c)).filter(Boolean).map(k => ({ key: 'kanji:' + k.k, show: k.k, reads: [k.yomi], ro: k.ro, it: k.it, say: k.yomi }));
   const sel = new Set(S.sel[sc].rows);
   if (T.mode === 'letters') return ROWS[sc].filter(r => sel.has(r.id)).flatMap(r => r.chars).map(c => ({ key: `${sc}:c:${c}`, show: c, reads: [c], ro: romaji(c), say: c }));
   let ws = WORDS[sc].filter(w => w.chars.every(c => { const r = rowOf(c); return r === null || sel.has(r); }));
@@ -184,7 +184,10 @@ function draw(app) {
     : `<div class="tabs" role="tablist">${['letters', 'words'].map(m => `<button role="tab" data-tm="${m}" aria-selected="${T.mode === m}">${esc(tt(m))}</button>`).join('')}</div>`;
   const head = `<div class="exbar"><button class="icon-btn" id="t-back" aria-label="back">${IC.back}</button>${tabs}
     <span class="count"><span class="c-ok">✓ ${T.ok}</span><span class="c-bad">✗ ${T.n - T.ok}</span></span></div>`;
-  if (!it) { app.innerHTML = head + `<p class="muted center" style="margin-top:12vh">${esc(tt('noRows'))}</p>`; wire(app); return; }
+  if (!it) {
+    app.innerHTML = head + (sc === 'kanji' ? `<div class="center" style="margin-top:12vh"><button class="btn primary" id="t-pick">${esc(tt('noKanji'))}</button></div>` : `<p class="muted center" style="margin-top:12vh">${esc(tt('noRows'))}</p>`);
+    wire(app); const pk = $('#t-pick'); if (pk) pk.onclick = () => { const g = T.go; T = null; leaveTalk(); g('kanjiAlpha'); }; return;
+  }
   const st = T.state, len = [...it.show].length;
   const showRo = st === 'ok' || T.reveal;
   const size = sc === 'kanji' || len === 1 ? 'k1' : len <= 3 ? 'k3' : len <= 5 ? 'k5' : 'k8';

@@ -9,7 +9,7 @@ function fresh() {
   return {
     v: 1, updatedAt: 0,
     settings: { theme: 'light', lang: 'it', level: 'easy', hints: 'auto', rate: 'normal', t: 0 },
-    sel: { hira: { rows: DEFAULT_ROWS.hira.slice(), t: 0 }, kata: { rows: DEFAULT_ROWS.kata.slice(), t: 0 } },
+    sel: { hira: { rows: DEFAULT_ROWS.hira.slice(), t: 0 }, kata: { rows: DEFAULT_ROWS.kata.slice(), t: 0 }, kanji: { list: [], t: 0 } },
     ui: { t: 0 },
     stats: {},
   };
@@ -22,6 +22,7 @@ function migrate(s) {
   if (s.settings.theme === 'auto') s.settings.theme = 'light'; // tema chiaro di default (18/11)
   s.sel = { ...f.sel, ...(s.sel || {}) };
   for (const k of ['hira', 'kata']) if (!s.sel[k] || !Array.isArray(s.sel[k].rows)) s.sel[k] = f.sel[k];
+  if (!s.sel.kanji || !Array.isArray(s.sel.kanji.list)) s.sel.kanji = f.sel.kanji;
   s.ui = { ...f.ui, ...(s.ui || {}) };
   s.stats = s.stats || {};
   return s;
@@ -87,13 +88,15 @@ export function save(important = false) {
   schedulePush(important);
 }
 export function setRows(script, rows) { S.sel[script] = { rows: [...new Set(rows)], t: Date.now() }; save(true); }
+// kanji scelti nell'Alfabeto Kanji (solo questi negli esercizi)
+export function setKanjiSel(list) { S.sel.kanji = { list: [...new Set(list)], t: Date.now() }; save(true); }
 export function setSetting(k, v) { S.settings[k] = v; S.settings.t = Date.now(); save(true); }
 export function setUi(k, v) { S.ui[k] = v; S.ui.t = Date.now(); save(false); }
 
 function merge(a, b) { // a = locale, b = remoto
   const m = migrate(JSON.parse(JSON.stringify(a)));
   if ((b.settings && b.settings.t || 0) > (m.settings.t || 0)) m.settings = { ...m.settings, ...b.settings };
-  for (const k of ['hira', 'kata']) if (b.sel && b.sel[k] && (b.sel[k].t || 0) > (m.sel[k].t || 0)) m.sel[k] = { ...b.sel[k] };
+  for (const k of ['hira', 'kata', 'kanji']) if (b.sel && b.sel[k] && (b.sel[k].t || 0) > (m.sel[k].t || 0)) m.sel[k] = { ...b.sel[k] };
   if (b.ui && (b.ui.t || 0) > (m.ui.t || 0)) m.ui = { ...b.ui };
   for (const [k, v] of Object.entries(b.stats || {})) { const l = m.stats[k]; if (!l || (v.n || 0) > (l.n || 0) || ((v.n || 0) === (l.n || 0) && (v.last || 0) > (l.last || 0))) m.stats[k] = v; }
   m.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);

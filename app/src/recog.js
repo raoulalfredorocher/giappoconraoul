@@ -33,6 +33,14 @@ function sdistRev(a, b) { let d = 0; for (let i = 0; i < RN; i++) d += Math.hypo
 const TPLC = {};
 let svgEl = null, pathEl = null;
 export function hasTpl(ch) { return !!SD[ch]; }
+// tratti degli altri kanji jōyō (Alfabeto Kanji): un file a parte, caricato una volta quando serve
+let extraP = null;
+export function loadExtraStrokes() {
+  if (!extraP) extraP = fetch('data/kanji-strokes.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(j => { for (const k in j) if (!SD[k]) SD[k] = j[k]; return true; }).catch(e => { extraP = null; return false; });
+  return extraP;
+}
+export const needStrokes = list => list.some(c => !SD[c]);
 export function tpl(ch) {
   if (TPLC[ch]) return TPLC[ch];
   const ds = SD[ch]; if (!ds) return null;

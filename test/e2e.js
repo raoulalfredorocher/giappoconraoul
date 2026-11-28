@@ -239,12 +239,20 @@ async function exerciseRound(page, label, { wrong = false } = {}) {
 
   console.log('7. Kanji');
   await tap(page, '#h-kanji'); await tap(page, '#j-train'); await sleep(150);
+  ok(!!(await page.$('#x-pick')), 'kanji: nessuno scelto, invito a sceglierli');
+  await tap(page, '#x-pick'); await sleep(100);
+  ok(await page.evaluate(() => window.JCA.view().name === 'kanjiAlpha'), 'kanji: invito apre Alfabeto Kanji');
+  await tap(page, '#b-back'); await tap(page, '#m-main'); await sleep(100);
+  for (const c of ['山', '一']) await tap(page, `details.kcat:has([data-ch="${c}"]) [data-cpick]`);
+  ok(await page.evaluate(() => !document.querySelector('details.kcat[open]') && window.JCA.S().sel.kanji.list.includes('山')), 'kanji: categorie scelte col cerchio (restano chiuse)');
+  await tap(page, '#b-back'); await tap(page, '#b-back'); await tap(page, '#j-train'); await sleep(150);
   for (let i = 0; i < 6; i++) await exerciseRound(page, 'Kanji scrivi');
   await tap(page, '[data-mode="ksym"]'); await page.screenshot({ path: `${SHOTS}/08-kanji-simbolo.png` });
   for (let i = 0; i < 5; i++) await exerciseRound(page, 'Kanji simbolo');
   await tap(page, '[data-mode="kaudio"]');
   for (let i = 0; i < 5; i++) await exerciseRound(page, 'Kanji audio');
-  await tap(page, '#x-back'); await tap(page, '#j-list'); await sleep(100);
+  ok(await page.evaluate(() => window.JCA.S().sel.kanji.list.includes(window.JCA.item().key.split(':')[1] || window.JCA.item().k || window.JCA.item().target)), 'kanji: esercizi solo sui kanji scelti');
+  await tap(page, '#x-back'); await tap(page, '#j-list'); await tap(page, '#m-main'); await sleep(100);
   ok(await page.evaluate(() => document.querySelectorAll('details.kcat').length >= 10 && !document.querySelector('details.kcat[open]')), 'kanji: categorie chiuse');
   await tap(page, 'details.kcat:has([data-ch="山"]) summary'); await sleep(100);
   ok(await page.evaluate(() => document.querySelector('details.kcat:has([data-ch="山"])').open), 'kanji: categoria Natura aperta');

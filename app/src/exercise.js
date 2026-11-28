@@ -1,7 +1,7 @@
 // Esercizi: Allenamento (lettere / audio), Vocabolario (scrittura / audio), Kanji (scrivi / simbolo / audio).
-import { ROWS, WORDS, KANJI, RO, romaji, roNorm, rowOf, homophones } from './data.js';
+import { ROWS, WORDS, KANJI, KMAP, RO, romaji, roNorm, rowOf, homophones } from './data.js';
 import { S, device, record, pick, stat, setUi } from './store.js';
-import { check, hasTpl } from './recog.js';
+import { check, hasTpl, loadExtraStrokes, needStrokes } from './recog.js';
 import { Pad, fitPad } from './pad.js';
 import { speak, stopSpeech } from './speech.js';
 import { t, lang } from './i18n.js';
@@ -15,12 +15,14 @@ export const MODES = {
 const MODE_LABEL = { letters: 'letters', audio: 'audio', write: 'writing', kwrite: 'kWrite', ksym: 'kSymbol', kaudio: 'kAudio' };
 
 let Q = null, pad = null;
+// solo i kanji scelti nell'Alfabeto Kanji
+export const selKanji = () => S.sel.kanji.list.map(c => KMAP.get(c)).filter(Boolean);
 export function currentPad() { return pad; }
 
 const CANDS = {};
 function candidates(script) {
   if (CANDS[script]) return CANDS[script];
-  if (script === 'kanji') return (CANDS[script] = KANJI.map(k => k.k));
+  if (script === 'kanji') return [...new Set([...KANJI.map(k => k.k), ...S.sel.kanji.list])].filter(hasTpl);
   const out = []; for (const r of ROWS[script]) for (const it of r.chars) if ([...it].length === 1) out.push(it);
   return (CANDS[script] = out);
 }
@@ -30,7 +32,7 @@ const roOf = c => RO[c] || romaji(c);
 function selectedRows(script) { const sel = new Set(S.sel[script].rows); return ROWS[script].filter(r => sel.has(r.id)); }
 function poolFor(Qs) {
   const { script, kind } = Qs;
-  if (script === 'kanji') return KANJI.map(k => ({ key: 'kanji:' + k.k, k }));
+  if (script === 'kanji') return selKanji().map(k => ({ key: 'kanji:' + k.k, k }));
   if (kind === 'train') {
     const items = selectedRows(script).flatMap(r => r.chars);
     return items.map(c => ({ key: `${script}:c:${c}`, c }));
@@ -71,6 +73,12 @@ export function startExercise(script, kind, go) {
   const modes = MODES[kind];
   const saved = S.ui[`${script}.${kind}`];
   Q = { script, kind, modes, mode: modes.includes(saved) ? saved : modes[0], recent: [], ok: 0, n: 0, go };
+  // kanji fuori da "Kanji principali": prima i loro tratti
+  if (script === 'kanji' && needStrokes(S.sel.kanji.list)) {
+    const q = Q; Q.item = null; Q.loading = true; go('ex');
+    loadExtraStrokes().then(() => { if (Q !== q) return; q.loading = false; nextItem(); if (q.rerender) q.rerender(); else go('ex'); });
+    return;
+  }
   nextItem();
   go('ex');
 }
@@ -84,8 +92,12 @@ export function renderExercise(app) {
     <div class="tabs" role="tablist">${Q.modes.map(m => `<button role="tab" data-mode="${m}" aria-selected="${Q.mode === m}">${esc(t(MODE_LABEL[m]))}</button>`).join('')}</div>
     <span class="count" aria-label="${esc(t('ok'))}"><span class="c-ok">✓ ${Q.ok}</span><span class="c-bad">✗ ${Q.n - Q.ok}</span></span></div>`;
   if (!it) {
-    app.innerHTML = (sc === 'kanji' ? kanjiHead() : head) + `<p class="muted center" style="margin-top:12vh">${esc(t('noRows'))}</p>`;
-    wireHead(app); return;
+    app.innerHTML = (sc === 'kanji' ? kanjiHead() : head) + (Q.loading ? '<p class="muted center" style="margin-top:12vh">…</p>'
+      : sc === 'kanji' ? `<div class="center" style="margin-top:12vh"><button class="btn primary" id="x-pick">${esc(t('noKanji'))}</button></div>`
+      : `<p class="muted center" style="margin-top:12vh">${esc(t('noRows'))}</p>`);
+    wireHead(app);
+    const pk = $('#x-pick'); if (pk) pk.onclick = () => { const g = Q.go; Q = null; g('kanjiAlpha'); };
+    Q && (Q.rerender = () => renderExercise(app)); return;
   }
   const n = it.target ? [...it.target].length : 0;
   const done = Q.phase === 'done';
@@ -286,7 +298,7 @@ function doCheck() {
     if (!groups.some(g => g.length) && !(it.needRo && Q.vals.ro)) { toast(t('writeFirst')); return; }
     const chars = [...it.target];
     // in "audio" valgono anche i kana con lo stesso suono (じ/ぢ, ず/づ, お/を) e, per i kanji, quelli con la stessa lettura
-    const variants = it.audio ? (Q.script === 'kanji' ? KANJI.filter(k => k.yomi === it.yomi).map(k => [k.k]) : homophones(it.target).map(v => [...v])) : [chars];
+    const variants = it.audio ? (Q.script === 'kanji' ? selKanji().filter(k => k.yomi === it.yomi).map(k => [k.k]) : homophones(it.target).map(v => [...v])) : [chars];
     const run = groups => { const cf = [], lines = [], tips = []; let allOk = true, nOk = 0;
     chars.forEach((c, i) => {
       if (Q.cellFb[i] && Q.cellFb[i].state === 'ok') { cf[i] = Q.cellFb[i]; return; }

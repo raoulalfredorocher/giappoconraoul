@@ -3,6 +3,7 @@ import WH from './words-hira.js';
 import WK from './words-kata.js';
 import KL from '../data/kanji-list.txt';
 import SJ from '../data/strokes-kanji.json';
+import KD from '../data/kanji-dict.json';
 
 // Righe in hiragana: le righe katakana si ricavano spostando il codice Unicode (+0x60).
 const HROWS = [
@@ -90,6 +91,40 @@ for (const l of KL.split('\n')) {
   KCATS[KCATS.length - 1].items.push({ k, yomi, it, ro: romaji(yomi) });
 }
 export const KANJI = KCATS.flatMap(c => c.items);
+
+// Alfabeto Kanji: tutti i 2136 kanji jōyō (KANJIDIC2), letture on/kun e significato in italiano.
+// I tratti dei kanji fuori da "Kanji principali" stanno in data/kanji-strokes.json (caricato quando serve).
+const BASE = new Map(KANJI.map(k => [k.k, k]));
+const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+export const KALL = KD.map(([k, yomi, it, on, kun]) => {
+  const b = BASE.get(k);
+  const o = b || { k, yomi, it, ro: romaji(yomi) };
+  o.on = on ? on.split(' ') : []; o.kun = kun ? kun.split(' ') : []; o.base = !!b;
+  o.rk = [...new Set([o.yomi, ...o.on, ...o.kun].filter(Boolean).map(r => roNorm(romaji(r))))];
+  o.ik = fold(o.it).split(/[;,()]/).map(x => x.trim()).filter(Boolean);
+  return o;
+});
+export const KMAP = new Map(KALL.map(k => [k.k, k]));
+// cerca in romaji (on/kun, anche senza accenti o con varianti si/shi...), in italiano, in kana o col kanji stesso
+export function kanjiSearch(q) {
+  q = String(q || '').trim(); if (!q) return [];
+  const chars = [...q].filter(c => KMAP.has(c));
+  if (chars.length) return [...new Set(chars)].map(c => KMAP.get(c));
+  const kana = /[ぁ-ヿ]/.test(q);
+  const r = roNorm(kana ? romaji(q) : q), f = fold(q).replace(/\s+/g, ' ');
+  const out = [];
+  for (const k of KALL) {
+    let s = 9;
+    if (r && k.rk.includes(r)) s = 0;
+    for (const m of k.ik) {
+      if (m === f) { s = Math.min(s, 0); break; }
+      if (f.length >= 2 && (m.startsWith(f) || m.split(' ').some(w => w.startsWith(f)))) s = Math.min(s, 2);
+    }
+    if (s > 1 && r.length >= 2 && !kana && k.rk.some(x => x.startsWith(r))) s = Math.min(s, 3);
+    if (s < 9) out.push([s + (k.base ? 0 : 0.5), k]);
+  }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, 80).map(x => x[1]);
+}
 
 // A quale riga appartiene un kana (per filtrare le parole in base alle righe scelte)
 const ROW_OF = {};

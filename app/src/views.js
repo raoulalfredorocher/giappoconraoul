@@ -1,7 +1,7 @@
 // Schermate: Home, sezioni, Alfabeto, scheda del kana/kanji, Kanji, Impostazioni, sezioni in arrivo.
-import { ROWS, WORDS, KANJI, KCATS, RO, romaji } from './data.js';
-import { S, device, saveDevice, setRows, setSetting, connected, resetAll, saveNow } from './store.js';
-import { tpl, check } from './recog.js';
+import { ROWS, WORDS, KANJI, KCATS, KMAP, RO, romaji, kanjiSearch } from './data.js';
+import { S, device, saveDevice, setRows, setSetting, setKanjiSel, connected, resetAll, saveNow } from './store.js';
+import { tpl, check, hasTpl, loadExtraStrokes } from './recog.js';
 import { Pad, fitPad } from './pad.js';
 import { speak, stopSpeech } from './speech.js';
 import { t, lang } from './i18n.js';
@@ -32,7 +32,7 @@ function header() {
 export function render() {
   document.documentElement.lang = lang();
   const app = header();
-  const R = { home, section, alpha, sheet, kanjiHome, kanjiList, soon, settings, full, fullCat, fx: a => view.render(a), ex: renderExercise, talk: a => renderTalk(a, () => view.name) }[view.name] || home;
+  const R = { home, section, alpha, sheet, kanjiHome, kanjiMenu, kanjiList, kanjiAlpha, soon, settings, full, fullCat, fx: a => view.render(a), ex: renderExercise, talk: a => renderTalk(a, () => view.name) }[view.name] || home;
   R(app);
 }
 const PDF = { hira: 'pdf/hiragana.pdf', kata: 'pdf/katakana.pdf', kanji: 'pdf/kanji.pdf' };
@@ -127,9 +127,13 @@ function alpha(app) {
 function sheet(app) {
   const { script: sc, ch } = view;
   const isK = sc === 'kanji';
-  const list = isK ? KANJI.map(k => k.k) : ROWS[sc].filter(r => !r.y).flatMap(r => r.chars);
+  const list = isK ? (view.list || KANJI.map(k => k.k)) : ROWS[sc].filter(r => !r.y).flatMap(r => r.chars);
   const i = list.indexOf(ch), prev = list[i - 1], next = list[i + 1];
-  const kj = isK ? KANJI.find(k => k.k === ch) : null;
+  const kj = isK ? KMAP.get(ch) : null;
+  if (isK && !hasTpl(ch)) { // tratti dei kanji dell'Alfabeto Kanji: file a parte
+    app.innerHTML = `<div class="narrow">${top('')}<p class="muted center" style="margin-top:12vh">…</p></div>`; wireBack(view.from === 'kanjiAlpha' ? ['kanjiAlpha'] : ['kanjiList']);
+    const v = view; loadExtraStrokes().then(ok => { if (view === v && ok) render(); }); return;
+  }
   const say = kj ? kj.yomi : ch;
   const words = isK ? [] : WORDS[sc].filter(w => w.chars.includes(ch)).sort((a, b) => a.chars.length - b.chars.length).slice(0, 3);
   const n = tpl(ch) ? tpl(ch).d.length : 0;
@@ -137,7 +141,7 @@ function sheet(app) {
   <div class="quiz">
     <div class="side"><section class="prompt">
       <div class="sheet-head"><span class="k">${esc(ch)}</span><div class="t"><div class="r">${esc(kj ? kj.yomi + ' · ' + kj.ro : romaji(ch))}</div>
-        ${kj ? `<div class="r it">${esc(kj.it)}</div>` : ''}<div class="muted small">${esc(t('strokes', n))}</div></div>
+        ${kj ? `<div class="r it">${esc(kj.it)}</div><div class="muted small">${esc([...new Set([...kj.kun, ...kj.on.map(x => x.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)))])].join('・'))}</div>` : ''}<div class="muted small">${esc(t('strokes', n))}</div></div>
         <button class="icon-btn" id="k-say" aria-label="${esc(t('play'))}">${IC.sound}</button></div>
       ${words.map(w => `<div class="ex"><span class="k">${esc(w.k)}</span><span class="t">${esc(w.it)} <span class="muted small">${esc(w.ro)}</span></span><button class="icon-btn plain" data-say="${esc(w.k)}" aria-label="${esc(t('play'))}">${IC.sound}</button></div>`).join('')}
     </section></div>
@@ -146,7 +150,7 @@ function sheet(app) {
       <div class="tools"><button class="icon-btn" id="k-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="btn" id="k-anim">${IC.eye}${esc(t('model'))}</button>
         <button class="btn primary grow" id="k-check">${IC.check} ${esc(t('check'))}</button></div></div>
   </div>`;
-  const back = view.from === 'kanjiList' ? ['kanjiList'] : ['alpha', { script: sc }];
+  const back = view.from === 'kanjiList' ? ['kanjiList'] : view.from === 'kanjiAlpha' ? ['kanjiAlpha'] : ['alpha', { script: sc }];
   wireBack(back);
   pad = new Pad($('#k-pad'), 1, { onPen: () => toast(t('penFound')) });
   fitPad(pad, $('#k-wrap'), 76);
@@ -159,7 +163,7 @@ function sheet(app) {
   $('#k-anim').onclick = anim;
   $('#k-check').onclick = () => {
     const g = pad.groups()[0]; if (!g.length) { toast(t('writeFirst')); return; }
-    const cands = isK ? KANJI.map(k => k.k) : list;
+    const cands = isK ? [...new Set([ch, ...KANJI.map(k => k.k), ...S.sel.kanji.list])].filter(hasTpl) : list;
     const r = check(g, ch, { level: S.settings.level, candidates: cands, lang: lang(), ro: c => RO[c] || romaji(c) });
     const fb = $('#k-fb');
     pad.cellFb = [r.ok ? { ch, state: 'ok', hl: r.tips && r.tips.length ? r.hl : null } : { ch, state: 'bad', showTpl: true, hl: r.hl }]; pad.draw();
@@ -174,16 +178,60 @@ function kanjiHome(app) {
   const row = (id, k, label, sub) => `<button class="choice" id="${id}"><span class="k">${k}</span><span class="t"><b>${esc(label)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${IC.chev}</button>`;
   app.innerHTML = `<div class="narrow">${top('<span class="jpt">漢字</span>')}
     <div class="choices">
-      ${row('j-list', '字', t('kanjiPdf'), pdfAvail.kanji ? 'PDF' : `${KANJI.length}`)}
+      ${row('j-list', '字', t('kanjiMenu'), t('kChosen', S.sel.kanji.list.length))}
       ${row('j-train', '書', t('training'), `${t('kWrite')} · ${t('kSymbol')} · ${t('kAudio')}`)}
       ${row('j-talk', '話', tt('talk'), tt('talkSub'))}
       ${row('j-links', '繋', t('kanjiLinks'), t('kanjiLinksSub'))}
     </div></div>`;
   wireBack(['home']);
-  $('#j-list').onclick = () => go('kanjiList');
+  $('#j-list').onclick = () => go('kanjiMenu');
   $('#j-train').onclick = () => startExercise('kanji', 'kanji', go);
   $('#j-talk').onclick = () => startTalk('kanji', go);
   $('#j-links').onclick = () => go('soon', { what: 'links' });
+}
+// Kanji: due sottosezioni
+function kanjiMenu(app) {
+  const row = (id, k, label, sub) => `<button class="choice" id="${id}"><span class="k">${k}</span><span class="t"><b>${esc(label)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${IC.chev}</button>`;
+  app.innerHTML = `<div class="narrow">${top(esc(t('kanjiMenu')))}
+    <div class="choices">
+      ${row('m-main', '字', t('kanjiPdf'), pdfAvail.kanji ? 'PDF' : `${KANJI.length}`)}
+      ${row('m-alpha', '傘', t('kanjiAlpha'), t('kChosen', S.sel.kanji.list.length))}
+    </div></div>`;
+  wireBack(['kanjiHome']);
+  $('#m-main').onclick = () => go('kanjiList');
+  $('#m-alpha').onclick = () => go('kanjiAlpha');
+}
+// Alfabeto Kanji: cerca in romaji o in italiano, il cerchio sceglie il kanji per gli esercizi
+let kQuery = '';
+const short = it => it.split(/[;,(]/)[0].trim();
+function kanjiAlpha(app) {
+  app.innerHTML = `<div class="narrow">${top(esc(t('kanjiAlpha')))}
+    <input class="ans ksearch" id="ka-q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${esc(t('kSearch'))}" value="${esc(kQuery)}">
+    <div id="ka-res"></div>
+    <p class="muted small credit">KANJIDIC2 © EDRDG CC BY-SA 4.0 · KanjiVG © Ulrich Apel, CC BY-SA 3.0</p></div>`;
+  wireBack(['kanjiMenu']);
+  const q = $('#ka-q'), res = $('#ka-res');
+  const draw = () => {
+    const sel = new Set(S.sel.kanji.list);
+    const found = kQuery.trim() ? kanjiSearch(kQuery) : S.sel.kanji.list.map(c => KMAP.get(c)).filter(Boolean);
+    const card = k => `<div class="kpc ${sel.has(k.k) ? 'on' : ''}"><button class="kc" data-ch="${k.k}"><span class="k">${k.k}</span><span class="r">${esc(short(k.it))}</span><span class="ro">${esc(k.ro)}</span></button>
+      <button class="pick kpk" data-pick="${k.k}" role="checkbox" aria-checked="${sel.has(k.k)}" aria-label="${k.k}"><span></span></button></div>`;
+    res.innerHTML = !kQuery.trim() ? (found.length ? `<div class="sec"><h2>${esc(t('kChosen', found.length))}</h2></div><div class="kgrid ka">${found.map(card).join('')}</div>` : '')
+      : found.length ? `<div class="kgrid ka">${found.map(card).join('')}</div>` : `<p class="muted center">${esc(t('kNone'))}</p>`;
+    const list = found.map(k => k.k);
+    $$('#ka-res [data-ch]').forEach(b => (b.onclick = () => go('sheet', { script: 'kanji', ch: b.dataset.ch, from: 'kanjiAlpha', list })));
+    $$('#ka-res [data-pick]').forEach(b => (b.onclick = () => {
+      const c = b.dataset.pick, cur = S.sel.kanji.list.slice(), i = cur.indexOf(c);
+      if (i >= 0) cur.splice(i, 1); else cur.push(c);
+      setKanjiSel(cur);
+      const on = i < 0; b.setAttribute('aria-checked', on); b.parentElement.classList.toggle('on', on);
+      if (on) loadExtraStrokes(); // pronto per l'allenamento
+    }));
+  };
+  q.oninput = () => { kQuery = q.value; draw(); };
+  q.onkeydown = e => { if (e.key === 'Enter') q.blur(); };
+  draw();
+  if (!kQuery && matchMedia('(pointer:fine)').matches) q.focus();
 }
 // categorie comprimibili; quelle aperte restano aperte su questo dispositivo
 const KOPEN = 'jca-kcat-open';
@@ -191,13 +239,23 @@ function kanjiList(app) {
   let open = [];
   try { open = JSON.parse(localStorage.getItem(KOPEN) || '[]'); } catch (e) {}
   const ja = lang() === 'ja';
+  const sel = new Set(S.sel.kanji.list);
   const cat = c => `<details class="kcat" data-cat="${esc(c.it)}" ${open.includes(c.it) ? 'open' : ''}>
-      <summary><span class="nm">${esc(ja ? c.ja : c.it)}</span>${ja ? '' : `<span class="jp">${esc(c.ja)}</span>`}<span class="n">${c.items.length}</span>${IC.chev}</summary>
+      <summary><span class="nm">${esc(ja ? c.ja : c.it)}</span>${ja ? '' : `<span class="jp">${esc(c.ja)}</span>`}<span class="n">${c.items.length}</span>${IC.chev}
+        <button class="pick" data-cpick="${c.id}" role="checkbox" aria-checked="${c.items.every(k => sel.has(k.k))}" aria-label="${esc(c.it)}"><span></span></button></summary>
       <div class="kgrid">${c.items.map(k => `<button class="kc" data-ch="${k.k}"><span class="k">${k.k}</span><span class="r">${esc(k.it.split(/[;,(]/)[0].trim())}</span></button>`).join('')}</div></details>`;
   app.innerHTML = `<div class="narrow">${top(esc(t('kanjiPdf')), null, pdfAvail.kanji ? `<a class="btn" href="${PDF.kanji}" target="_blank" rel="noopener">${IC.doc}PDF</a>` : '')}
     <div class="kcats">${KCATS.filter(c => c.items.length).map(cat).join('')}</div>
     <p class="muted small credit">KanjiVG © Ulrich Apel, CC BY-SA 3.0</p></div>`;
-  wireBack(['kanjiHome']);
+  wireBack(['kanjiMenu']);
+  // il cerchio della categoria la mette (o la toglie) tra i kanji scelti per gli esercizi
+  $$('[data-cpick]').forEach(b => (b.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const c = KCATS.find(x => x.id === b.dataset.cpick), ks = c.items.map(k => k.k), cur = S.sel.kanji.list;
+    const on = !ks.every(k => cur.includes(k));
+    setKanjiSel(on ? [...cur, ...ks] : cur.filter(k => !ks.includes(k)));
+    b.setAttribute('aria-checked', on);
+  }));
   const all = () => [...document.querySelectorAll('details.kcat')];
   all().forEach(d => (d.ontoggle = () => {
     try { localStorage.setItem(KOPEN, JSON.stringify(all().filter(x => x.open).map(x => x.dataset.cat))); } catch (e) {}
