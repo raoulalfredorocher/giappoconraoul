@@ -271,7 +271,8 @@ function doCheck() {
     const cf = best.cf; lines.push(...best.lines); tips.push(...best.tips); if (!best.allOk) allOk = false;
     Q.cellFb = cf; Q.order = pad.order; pad.cellFb = cf.slice(); pad.locked = false;
   }
-  if (it.needRo) { if (!romajiOk(Q.vals.ro, it.ro)) { allOk = false; lines.push(Q.vals.ro.trim() ? t('wrongRomaji', it.ro) : t('missingRomaji')); } }
+  // romaji facoltativo: vuoto = ignorato, si segnala solo se scritto sbagliato
+  if (it.needRo && Q.vals.ro.trim()) { if (!romajiOk(Q.vals.ro, it.ro)) { allOk = false; lines.push(t('wrongRomaji', it.ro)); } }
   if (it.needIt) { if (!meaningOk(Q.vals.it, it.it)) { allOk = false; lines.push(Q.vals.it.trim() ? t('wrongIt', it.it) : t('missingIt')); } }
   if (allOk) {
     Q.msg = { type: tips.length ? 'tip' : 'ok', lines: [t(Q.miss ? 'correct' : 'great'), ...tips] };
