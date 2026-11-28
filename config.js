@@ -6,5 +6,7 @@ window.HIRA_FIREBASE = {
   projectId: "giappoconraoul",
   storageBucket: "giappoconraoul.firebasestorage.app",
   messagingSenderId: "894282248955",
-  appId: "1:894282248955:web:27c3b3ed178c74123e765e"
+  appId: "1:894282248955:web:27c3b3ed178c74123e765e",
+  // Client OAuth web di Google (pubblico) per l'accesso diretto su iPad / app dall'icona Home.
+  googleClientId: "894282248955-g0kjgjpl9tvfn6a3faa9a6u0iea5atsr.apps.googleusercontent.com"
 };
