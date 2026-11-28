@@ -33,6 +33,7 @@ let T = null, timer = null, advT = null;
 // ---- elementi ----
 function pool() {
   const sc = T.script;
+  if (T.opts) return T.opts.items;
   if (sc === 'kanji') return S.sel.kanji.list.map(c => KMAP.get(c)).filter(Boolean).map(k => ({ key: 'kanji:' + k.k, show: k.k, reads: [k.yomi], ro: k.ro, it: k.it, say: k.yomi }));
   const sel = new Set(S.sel[sc].rows);
   if (T.mode === 'letters') return ROWS[sc].filter(r => sel.has(r.id)).flatMap(r => r.chars).map(c => ({ key: `${sc}:c:${c}`, show: c, reads: [c], ro: romaji(c), say: c }));
@@ -42,16 +43,18 @@ function pool() {
 }
 function next() {
   const p = pool();
-  T.item = p.length ? pick(p, x => x.key + '|talk', T.recent.slice(-Math.min(4, p.length - 1))) : null;
-  if (T.item) { T.recent.push(T.item.key + '|talk'); if (T.recent.length > 8) T.recent.shift(); }
+  const suf = T.suf || '|talk';
+  T.item = p.length ? pick(p, x => x.key + suf, T.recent.slice(-Math.min(4, p.length - 1))) : null;
+  if (T.item) { T.recent.push(T.item.key + suf); if (T.recent.length > 8) T.recent.shift(); }
   T.state = 'idle'; T.heard = ''; T.tries = 0; T.recorded = false; T.reveal = false; T.msg = '';
 }
-function score(ok) { if (T.recorded || !T.item) return; T.recorded = true; T.n++; if (ok) T.ok++; record(T.item.key + '|talk', ok); }
+function score(ok) { if (T.recorded || !T.item) return; T.recorded = true; T.n++; if (ok) T.ok++; record(T.item.key + (T.suf || '|talk'), ok); }
 
-export function startTalk(script, go) {
+// opts (Giapponese completo): { items: [{ key, show, reads, forms?, ro, it?, ja?, say }], title, back: [view, args], statSuffix, sentence }
+export function startTalk(script, go, opts) {
   const saved = S.ui[`${script}.talk`];
   enterTalk();
-  T = { script, go, mode: script === 'kanji' ? 'kanji' : saved === 'words' ? 'words' : 'letters', recent: [], ok: 0, n: 0 };
+  T = { script, go, mode: opts ? 'custom' : script === 'kanji' ? 'kanji' : saved === 'words' ? 'words' : 'letters', recent: [], ok: 0, n: 0, opts: opts || null, suf: opts && opts.statSuffix };
   next();
   go('talk');
 }
@@ -180,7 +183,7 @@ export function renderTalk(app, getView) {
 function draw(app) {
   injectCss();
   const it = T.item, sc = T.script;
-  const tabs = sc === 'kanji' ? `<div class="tabs one"><button aria-selected="true">${esc(tt('talk'))}</button></div>`
+  const tabs = T.opts ? `<div class="tabs one"><button aria-selected="true">${esc(T.opts.title || tt('talk'))}</button></div>` : sc === 'kanji' ? `<div class="tabs one"><button aria-selected="true">${esc(tt('talk'))}</button></div>`
     : `<div class="tabs" role="tablist">${['letters', 'words'].map(m => `<button role="tab" data-tm="${m}" aria-selected="${T.mode === m}">${esc(tt(m))}</button>`).join('')}</div>`;
   const head = `<div class="exbar"><button class="icon-btn" id="t-back" aria-label="back">${IC.back}</button>${tabs}
     <span class="count"><span class="c-ok">✓ ${T.ok}</span><span class="c-bad">✗ ${T.n - T.ok}</span></span></div>`;
@@ -190,10 +193,12 @@ function draw(app) {
   }
   const st = T.state, len = [...it.show].length;
   const showRo = st === 'ok' || T.reveal;
-  const size = sc === 'kanji' || len === 1 ? 'k1' : len <= 3 ? 'k3' : len <= 5 ? 'k5' : 'k8';
+  const sent = T.opts && T.opts.sentence;
+  const size = sent ? 'kit' : sc === 'kanji' || len === 1 ? 'k1' : len <= 3 ? 'k3' : len <= 5 ? 'k5' : 'k8';
   const lbl = st === 'listen' ? tt('listening') : st === 'prep' ? '…' : st === 'ok' ? tt('ok') : st === 'retry' ? tt('again') : st === 'err' ? '' : tt('tap');
   app.innerHTML = head + `<div class="talk">
-    <div class="t-card ${st}"><div class="t-sym ${size}" lang="ja">${esc(it.show)}</div>
+    <div class="t-card ${st}"><div class="t-sym ${size}" ${sent ? '' : 'lang="ja"'}>${esc(it.show)}</div>
+      ${sent ? `<div class="t-ja" lang="ja">${showRo ? esc(it.ja) : '&nbsp;'}</div>` : ''}
       <div class="t-ro">${showRo ? esc(sc === 'kanji' ? `${it.say} · ${it.ro}` : it.ro) : '&nbsp;'}</div>
       <div class="t-it">${showRo && it.it ? esc(it.it) : '&nbsp;'}</div></div>
     <div class="t-heard" id="t-heard" lang="ja">${T.heard ? esc(`「${T.heard}」`) : ''}</div>
@@ -215,7 +220,7 @@ function fit() {
 }
 if (typeof window !== 'undefined') addEventListener('resize', () => { if (T) fit(); });
 function wire(app) {
-  $('#t-back').onclick = () => { const g = T.go, sc = T.script; if (T.n) toast(`${T.ok}/${T.n} ✓`); T = null; leaveTalk(); g(sc === 'kanji' ? 'kanjiHome' : 'section', { script: sc }); };
+  $('#t-back').onclick = () => { const g = T.go, sc = T.script, bk = T.opts && T.opts.back; if (T.n) toast(`${T.ok}/${T.n} ✓`); T = null; leaveTalk(); if (bk) return g(...bk); g(sc === 'kanji' ? 'kanjiHome' : 'section', { script: sc }); };
   $$('[data-tm]').forEach(b => (b.onclick = () => { if (b.dataset.tm === T.mode) return; leaveTalk(); T.mode = b.dataset.tm; setUi(`${T.script}.talk`, T.mode); next(); draw(app); }));
   const mic = $('#t-mic'); if (mic) mic.onclick = () => { if (T.state === 'ok') return; startRec(app); }; // mai stop(): la sessione chiude da sola
   const say = $('#t-say'); if (say) say.onclick = () => { leaveTalk(); if (T.state === 'listen' || T.state === 'prep') T.state = 'idle'; T.reveal = true; draw(app); speak(T.item.say); };
@@ -233,6 +238,8 @@ function injectCss() {
 .t-card.ok{border-color:var(--ok);background:var(--ok-soft)}
 .t-sym{font-family:var(--f-kana);font-weight:600;line-height:1.05;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 .t-sym.k1{font-size:clamp(6rem,34vw,11rem)}.t-sym.k3{font-size:clamp(3.6rem,19vw,7rem)}.t-sym.k5{font-size:clamp(2.8rem,14vw,5.4rem)}.t-sym.k8{font-size:clamp(2.1rem,10vw,4.2rem)}
+.t-sym.kit{font-family:inherit;font-size:clamp(1.6rem,6.4vw,2.6rem);font-weight:700;line-height:1.2;max-width:22ch}
+.t-ja{font-family:var(--f-kana);font-size:clamp(1.4rem,5.4vw,2.2rem);min-height:1.3em;text-align:center}
 .t-ro{font-size:clamp(1.2rem,4.6vw,1.6rem);font-weight:650;color:var(--accent);min-height:1.4em}
 .t-it{color:var(--muted);font-size:1.05rem;min-height:1.3em;text-align:center}
 .t-heard{min-height:1.5em;color:var(--muted);font-size:1.1rem;text-align:center}

@@ -54,12 +54,15 @@ function targetKeys(reads) {
 // alts: trascrizioni del riconoscitore. Ritorna true se una di queste corrisponde.
 export function matches(target, alts) {
   const want = targetKeys(target.reads);
+  // frasi: confronto anche con le forme scritte (kanji o kana), una piccola differenza passa
+  const forms = (target.forms || []).map(clean).filter(Boolean);
   const shown = clean(target.show), shownH = toHira(shown);
   for (const raw of alts) {
     const s = clean(raw);
     if (!s) continue;
     // il testo stesso (kanji o parola) compare in quello che ha capito
     if (s === shown || toHira(s) === shownH) return true;
+    for (const f of forms) { const fh = toHira(f), sh = toHira(s); if (sh === fh || sh.includes(fh) || lev(sh, fh) <= Math.floor([...fh].length / 6)) return true; }
     if ([...shown].length >= 2 || /\p{Script=Han}/u.test(shown)) { if (s.includes(shown) || toHira(s).includes(shownH)) return true; }
     for (const r of readings(s)) {
       const k = key(r);
