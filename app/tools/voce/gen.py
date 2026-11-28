@@ -48,6 +48,8 @@ for h, k in hs.items():
         with tempfile.NamedTemporaryFile(suffix='.wav') as f:
             f.write(wav); f.flush()
             subprocess.run(['ffmpeg','-loglevel','error','-y','-i',f.name,'-af','silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,apad=pad_dur=0.08','-ac','1','-ar','24000','-c:a','libmp3lame','-b:a','48k',f'{OUT}/{h}{suf}.mp3'], check=True)
+            # volume uniforme e alto (vedi norm.sh)
+            mp=f'{OUT}/{h}{suf}.mp3'; os.replace(mp, mp+'.raw.mp3'); subprocess.run(['sh', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'norm.sh'), mp+'.raw.mp3', mp], check=True); os.remove(mp+'.raw.mp3')
 json.dump(report, open(f'{OUT}.report.json','w'), ensure_ascii=False, indent=0)
 json.dump(sorted(hs.keys()), open(f'{OUT}.hashes.json','w'))
 print(len(hs), 'texts')

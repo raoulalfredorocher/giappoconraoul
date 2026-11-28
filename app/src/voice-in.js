@@ -11,7 +11,7 @@
 // listen({ match, targets, distractors, sentence, onState, onHeard }) ->
 //   { ok, got, audio, heard, err }  err: null | 'noSR' | 'denied' | 'busy' | 'net' | 'noAudio' | 'none' | 'cancel' | 'load'
 //   onState('prep' | 'load' | 'listen' | 'work', info)
-import { stopSpeech, setMicMode } from './speech.js';
+import { stopSpeech, setMicMode, setMicRelease } from './speech.js';
 import { features, logProbs } from './asr-core.js';
 import { judge } from './asr-judge.js';
 
@@ -64,7 +64,21 @@ export function micEnter() {
   if (engine() === 'local') preload();
   else { try { if (navigator.audioSession && navigator.audioSession.type !== 'auto') navigator.audioSession.type = 'auto'; } catch (e) {} }
 }
-export function micLeave() { cancelListen(); setMicMode(false); }
+export function micLeave() { cancelListen(); setMicMode(false); releaseMic(); }
+// Volume: su iPhone/iPad finché lo stream del microfono è aperto (play-and-record + cancellazione eco) la voce
+// dell'app esce bassissima. Prima di ogni voce e all'uscita dalla schermata lo stream si chiude
+// (si riapre al prossimo tocco su "parla"). Ritorna true se si sta ancora ascoltando.
+function releaseMic() {
+  if (cap || live) return true;
+  if (stream) {
+    dlog('stream:chiuso', 'voce');
+    try { if (srcNode) srcNode.disconnect(); } catch (e) {}
+    try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    stream = null; srcStream = null;
+  }
+  return false;
+}
+setMicRelease(releaseMic);
 export function cancelListen() { gen++; stopCapture('cancel'); webDetach(); }
 export const listening = () => !!cap || !!live;
 
