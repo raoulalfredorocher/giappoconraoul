@@ -15,11 +15,11 @@ const TX = {
     mic: 'Microfono', replay: 'Riascolta', says: 'Ti dice', answer: 'Rispondi', restart: 'Ricomincia', other: 'Altre scene', wrong: 'No, riprova.',
     noSR: 'Qui il microfono non va: scegli la risposta.', denied: 'Il microfono non è permesso. Consentilo per questo sito, oppure scegli la risposta.',
     pwa: 'Dall’icona Home il microfono può non funzionare: apri il sito in Safari.', dict: 'Su iPhone/iPad attiva Dettatura: Impostazioni › Generali › Tastiera.',
-    busy: 'Il microfono è usato da un’altra app.', net: 'Il riconoscimento vocale ha bisogno di internet.', noAudio: 'Il microfono non si è acceso. Tocca di nuovo.', none: 'Non ho sentito. Riprova.' },
+    busy: 'Il microfono è usato da un’altra app.', net: 'Il riconoscimento vocale ha bisogno di internet.', noAudio: 'Il microfono non si è acceso. Tocca di nuovo.', none: 'Non ho sentito. Riprova.', load: 'Non riesco a preparare il riconoscimento vocale. Controlla internet e riprova.', loading: 'Preparo il microfono…', work: 'Elaboro…' },
   ja: { title: '会話', tap: 'タップして こたえる', listening: 'きいています…', ok: 'せいかい！', again: 'もう一度', help: 'ヒント', choose: 'えらぶ',
     mic: 'マイク', replay: 'もう一度 きく', says: '', answer: '', restart: 'もう一度', other: 'ほかの 場面', wrong: 'ちがいます。',
     noSR: 'こたえを えらんでください。', denied: 'マイクを 許可してください。', pwa: 'Safari で ひらいてください。', dict: '音声入力を オンにしてください。',
-    busy: 'マイクが つかわれています。', net: 'インターネットが ひつようです。', noAudio: 'マイクが つきませんでした。', none: 'きこえませんでした。' },
+    busy: 'マイクが つかわれています。', net: 'インターネットが ひつようです。', noAudio: 'マイクが つきませんでした。', none: 'きこえませんでした。', load: 'じゅんびが できませんでした。', loading: 'じゅんび中…', work: '…' },
 };
 const tx = k => (TX[lang()] || TX.it)[k] ?? TX.it[k];
 const MIC = '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>';
@@ -87,17 +87,18 @@ async function mic() {
   const me = D, t = turn();
   D.st = 'prep'; D.heard = ''; D.msg = ''; redraw();
   let found = null;
-  const p = listen({
+  const r = await listen({
     match: alts => { found = findAnswer(t, alts); return !!found; },
+    targets: t.you.map(a => ({ reads: [a.ja], form: a.ja })), distractors: (t.no || []).map(a => a.ja), sentence: true,
+    onState: (s, pct) => { if (D !== me) return; D.st = s === 'listen' ? 'listen' : 'prep'; D.load = s === 'load' ? pct : null; D.work = s === 'work'; redraw(); },
     onHeard: h => { if (D !== me) return; D.heard = h; const el = $('#d-heard'); if (el) el.textContent = h ? `「${h}」` : ''; },
   });
-  setTimeout(() => { if (D === me && D.st === 'prep') { D.st = 'listen'; redraw(); } }, IOS ? 900 : 150);
-  const r = await p;
+  if (D === me) { D.load = null; D.work = false; }
   if (D !== me || r.err === 'cancel') return;
   if (r.ok && found) return answered(found, D.tries === 0 && !D.help);
   if (r.err && r.err !== 'none' && r.err !== 'noAudio') {
     D.st = 'err';
-    D.msg = r.err === 'denied' ? [tx('denied'), IOS ? (STANDALONE() ? tx('pwa') : tx('dict')) : ''].filter(Boolean).join(' ') : tx(r.err);
+    D.msg = tx(r.err);
     if (r.err === 'noSR' || r.err === 'denied') D.choose = true;
     return redraw();
   }
@@ -128,7 +129,7 @@ function draw(app) {
         ${D.log.length ? `<div class="d-it">${tx('says') ? esc(tx('says')) + ': ' : ''}<i>${esc(t.npc.it)}</i></div>` : ''}
         ${t.you.map((a, i) => `<div class="d-sug"><button class="icon-btn plain" data-sug="${i}" aria-label="${esc(tx('replay'))}">${IC.sound}</button>
           <div><div class="d-ja" lang="ja">${esc(a.ja)}</div><div class="muted small">${esc(a.ro)} · ${esc(a.it)}</div></div></div>`).join('')}</div>` : '';
-    const lbl = st === 'listen' ? tx('listening') : st === 'prep' ? '…' : st === 'ok' ? tx('ok') : st === 'retry' ? tx('again') : st === 'err' ? '' : tx('tap');
+    const lbl = st === 'listen' ? tx('listening') : st === 'prep' ? (D.load != null ? `${tx('loading')} ${D.load}%` : D.work ? tx('work') : '…') : st === 'ok' ? tx('ok') : st === 'retry' ? tx('again') : st === 'err' ? '' : tx('tap');
     const main = D.choose
       ? `<div class="d-opts">${D.opts.map((a, i) => `<button class="d-opt ${D.bad === i ? 'bad' : ''} ${st === 'ok' && D.log[D.log.length - 1].ja === a.ja ? 'ok' : ''}" data-opt="${i}" lang="ja"><span class="d-ja">${esc(a.ja)}</span><span class="muted small">${esc(a.ro)}</span></button>`).join('')}</div>`
       : `<div class="d-heard" id="d-heard" lang="ja">${D.heard ? esc(`「${D.heard}」`) : ''}</div>
@@ -219,3 +220,4 @@ export const DIALOGHI = {
   id: 'dlg', k: '話', it: 'Dialoghi', ja: '会話',
   items: SCENES.map(sc => ({ id: 'dlg-' + sc.id, k: sc.k, it: sc.it, get sub() { const b = best(sc.id); return sc.ja + (b ? ` · ✓ ${b}` : ''); }, start: go => startScene(sc, go) })),
 };
+if (typeof window !== 'undefined') window.JCA_DLG = () => D && { turn: turn(), st: D.st };

@@ -125,7 +125,7 @@ function draw(app) {
       ${fb}<div class="rd-act">${act}</div>${tools}</div>`;
   } else {
     const st = R.state;
-    const lbl = st === 'listen' ? lt('listening') : st === 'prep' ? '…' : st === 'ok' ? lt('ok') : st === 'retry' ? lt('again') : st === 'err' ? '' : lt('tap');
+    const lbl = st === 'listen' ? lt('listening') : st === 'prep' ? (R.load != null ? `${tt('loading')} ${R.load}%` : R.work ? tt('work') : '…') : st === 'ok' ? lt('ok') : st === 'retry' ? lt('again') : st === 'err' ? '' : lt('tap');
     side = `<div class="rd-side">
       <div class="t-heard rd-heard" id="r-heard" lang="ja">${R.heard ? esc(`「${R.heard}」`) : ''}</div>
       <div class="t-micwrap"><button class="t-mic rd-mic ${st}${st === 'prep' ? ' wait' : ''}" id="r-mic" aria-label="${esc(lt('tap'))}">${st === 'ok' ? IC.check : MIC}</button>
@@ -154,8 +154,8 @@ async function listen(app) {
   const f = R.item, me = R;
   R.heard = ''; R.msg = '';
   const res = await hear({
-    test: (alts, fin) => saidOk(f, alts, fin),
-    onState: s => { if (R === me && R.item === f) { R.state = s; draw(app); } },
+    test: (alts, fin) => saidOk(f, alts, fin), targets: [{ reads: [f.kana], form: f.ja }],
+    onState: (s, pct) => { if (R === me && R.item === f) { R.state = s === 'listen' ? 'listen' : 'prep'; R.load = s === 'load' ? pct : null; R.work = s === 'work'; draw(app); } },
     onHeard: h => { if (R === me && R.item === f) { R.heard = h; const e = $('#r-heard'); if (e) e.textContent = `「${h}」`; } },
   });
   if (!res || R !== me || R.item !== f) return;
@@ -167,8 +167,8 @@ async function listen(app) {
   const c = res.code;
   if (c && c !== 'no-speech' && c !== 'aborted') {
     R.state = 'err';
-    R.msg = c === 'nosr' ? tt('noSR') : c === 'not-allowed' || c === 'service-not-allowed'
-      ? [tt('denied'), IOS ? (STANDALONE() ? tt('pwa') : tt('dict')) : ''].filter(Boolean).join(' ')
+    R.msg = c === 'load' ? tt('load') : c === 'nosr' ? tt('noSR') : c === 'not-allowed' || c === 'service-not-allowed'
+      ? tt('denied')
       : c === 'audio-capture' ? tt('busy') : c === 'network' ? tt('net') : tt('none');
   } else {
     R.tries++; if (R.tries >= 2) R.reveal = true;
@@ -251,3 +251,4 @@ function injectCss() {
 }`;
   document.head.appendChild(s);
 }
+if (typeof window !== 'undefined') window.JCA_RD = () => R && { item: R.item, state: R.state };

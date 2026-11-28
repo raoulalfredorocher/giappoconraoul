@@ -1,0 +1,1 @@
+{"v": 1, "meta": "sv-meta.json", "parts": ["sv.onnx.part0", "sv.onnx.part1", "sv.onnx.part2", "sv.onnx.part3"], "size": 239233841, "model": "SenseVoiceSmall int8 (FunAudioLLM, via k2-fsa/sherpa-onnx)"}

@@ -1,34 +1,33 @@
 // Parla: l'app mostra un kana, una parola o un kanji; si legge a voce premendo il microfono.
-// Riconoscimento vocale del browser (Web Speech API, giapponese): Safari su iPhone/iPad, Chrome/Edge sul computer.
+// Microfono: modulo unico voice-in.js (su iPhone/iPad riconoscimento sul dispositivo, su Chrome Web Speech).
 import { ROWS, WORDS, KANJI, KALL, KMAP, romaji, rowOf } from './data.js';
 import { S, record, pick, setUi } from './store.js';
-import { speak, stopSpeech, setMicMode } from './speech.js';
+import { speak, stopSpeech } from './speech.js';
+import { listen, micEnter, micLeave, cancelListen, micOk } from './voice-in.js';
 import { lang } from './i18n.js';
 import { $, $$, esc, IC, toast } from './ui.js';
 import { matches, addReadings } from './talkmatch.js';
 
 addReadings(KALL);
-const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
-const IOS = typeof navigator !== 'undefined' && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-const STANDALONE = () => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } };
 
 const TX = {
   it: { talk: 'Parla', talkSub: 'Leggi ad alta voce', letters: 'Lettere', words: 'Parole', tap: 'Tocca e leggi', listening: 'Ti ascolto…', ok: 'Giusto!',
     again: 'Riprova', heard: 'Ho capito', none: 'Non ho sentito. Riprova.', listen: 'Ascolta', skip: 'Salta',
     noSR: 'Questo browser non riconosce la voce. Usa Safari su iPhone/iPad o Chrome sul computer.',
-    denied: 'Il microfono non è permesso. Consentilo per questo sito e riprova.',
+    denied: 'Il microfono non è permesso. Consentilo per questo sito (aA › Impostazioni sito › Microfono) e riprova.',
     pwa: 'Dall’icona Home il microfono può non funzionare: apri il sito in Safari.',
     dict: 'Su iPhone/iPad attiva Dettatura: Impostazioni › Generali › Tastiera.',
-    net: 'Il riconoscimento vocale ha bisogno di internet.', noAudio: 'Il microfono non si è acceso. Tocca di nuovo; se succede ancora, controlla in Impostazioni › Safari › Microfono.', busy: 'Il microfono è usato da un’altra app. Chiudila e riprova.', noRows: 'Scegli almeno una riga nell’Alfabeto.', noKanji: 'Scegli i kanji' },
+    net: 'Il riconoscimento vocale ha bisogno di internet.', noAudio: 'Il microfono non manda audio. Tocca di nuovo; se succede ancora, guarda Impostazioni › Diagnostica microfono.', busy: 'Il microfono è usato da un’altra app. Chiudila e riprova.', noRows: 'Scegli almeno una riga nell’Alfabeto.', noKanji: 'Scegli i kanji',
+    loading: 'Preparo il microfono…', work: 'Elaboro…', load: 'Non riesco a preparare il riconoscimento vocale. Controlla internet e riprova.' },
   ja: { talk: '話す', talkSub: 'こえに 出して 読む', letters: '文字', words: 'ことば', tap: 'タップして 読む', listening: 'きいています…', ok: 'せいかい！',
     again: 'もう一度', heard: 'きこえた', none: 'きこえませんでした。', listen: 'きく', skip: 'つぎへ',
     noSR: 'この ブラウザは 音声認識が ありません。', denied: 'マイクを 許可してください。', pwa: 'Safari で ひらいてください。',
-    dict: '音声入力を オンにしてください。', net: 'インターネットが ひつようです。', noAudio: 'マイクが つきませんでした。', busy: 'マイクが ほかの アプリで つかわれています。', noRows: '五十音で ぎょうを えらんでください。', noKanji: '漢字を えらぶ' },
+    dict: '音声入力を オンにしてください。', net: 'インターネットが ひつようです。', noAudio: 'マイクが つきませんでした。', busy: 'マイクが ほかの アプリで つかわれています。', noRows: '五十音で ぎょうを えらんでください。', noKanji: '漢字を えらぶ', loading: 'じゅんび中…', work: '…', load: 'じゅんびが できませんでした。' },
 };
 export const tt = k => (TX[lang()] || TX.it)[k] || TX.it[k];
 const MIC = '<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0014 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>';
 
-let T = null, timer = null, advT = null;
+let T = null, advT = null;
 
 // ---- elementi ----
 function pool() {
@@ -59,118 +58,44 @@ export function startTalk(script, go, opts) {
   go('talk');
 }
 
-// ---- microfono ----
-// Causa vera del "il primo va, il secondo non sente" (bug WebKit 321436, iPhone/iPad):
-// appena una sessione di riconoscimento viene interrotta con stop() o abort(), tutte le sessioni dopo
-// restano sorde (non arriva nessun risultato) finché Safari non viene chiuso del tutto. Anche suonare un
-// elemento <audio> poco prima, o una sessione nuova aperta mentre la vecchia ascolta ancora, la rendono sorda.
-// Quindi:
-// - il riconoscitore NON viene mai interrotto: ogni sessione finisce da sola (continuous=false, chiude dopo la pausa);
-// - prima di ogni sessione (su iPhone/iPad) un breve "はい" della voce di sistema, poi l'ascolto parte 0,4 s dopo la fine;
-// - una sessione nuova parte solo quando la precedente ha chiuso; il tocco nel frattempo resta in coda;
-// - "Ascolta" dentro Parla suona con Web Audio, non con <audio> (speech.js);
-// - un tentativo silenzioso in più se la sessione chiude subito senza audio.
-let live = null, attempt = 0;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-function freeSession() { try { if (navigator.audioSession && navigator.audioSession.type !== 'auto') navigator.audioSession.type = 'auto'; } catch (e) {} }
-// la sessione aperta smette di contare per l'app, ma la si lascia chiudere da sola
-function detach() {
-  clearTimeout(timer);
-  const r = live; if (!r) return;
-  r.onresult = r.onerror = r.onaudiostart = r.onspeechstart = r.onstart = null;
-}
-function whenFree(ms) { const r = live; if (!r) return Promise.resolve(); return Promise.race([r._closed, sleep(ms)]).then(() => { if (live === r) live = null; }); }
-function cue() {
-  return new Promise(res => {
-    if (!IOS || typeof speechSynthesis === 'undefined') return res();
-    let d = false; const f = () => { if (d) return; d = true; setTimeout(res, 400); };
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance('はい'); u.lang = 'ja-JP'; u.rate = 1.1;
-      try { const v = speechSynthesis.getVoices().find(x => /^ja/i.test(x.lang)); if (v) u.voice = v; } catch (e) {}
-      u.onend = f; u.onerror = f; setTimeout(f, 2500);
-      speechSynthesis.speak(u);
-    } catch (e) { f(); }
-  });
-}
+// ---- microfono: modulo unico (voice-in.js) ----
 export function exitTalk() { T = null; leaveTalk(); }
-export function enterTalk() { setMicMode(true); freeSession(); }
-export function leaveTalk() { attempt++; clearTimeout(advT); detach(); if (T === null) setMicMode(false); }
+export function enterTalk() { micEnter(); }
+export function leaveTalk() { clearTimeout(advT); cancelListen(); if (T === null) micLeave(); }
 
-async function startRec(app) {
-  if (!SR) { T.msg = tt('noSR'); T.state = 'err'; return draw(app); }
-  if (T.state === 'prep' || T.state === 'listen') return;
-  const my = ++attempt;
-  stopSpeech(); clearTimeout(advT); enterTalk(); detach();
-  T.state = 'prep'; T.heard = ''; T.msg = ''; T.diag = '';
-  const c = live ? null : cue(); // senza sessione aperta: "はい" subito, dentro il tocco
-  draw(app);
-  await whenFree(9000);
-  await (c || cue());
-  if (!T || my !== attempt) return;
-  run(app, my, 0);
+function distractorsFor(item) {
+  if (T.mode === 'letters' || !T.item) return [];
+  const p = pool().filter(x => x.key !== item.key), out = [];
+  for (let i = 0; i < 6 && p.length; i++) out.push(p.splice(Math.floor(Math.random() * p.length), 1)[0].reads[0]);
+  return out;
 }
-function run(app, my, retry) {
-  const item = T.item, t0 = Date.now(), alts = [];
-  let got = false, audio = false, finished = false, code = '';
-  let r;
-  try {
-    r = new SR();
-    r.lang = 'ja-JP'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
-  } catch (e) { T.state = 'err'; T.msg = tt('noSR'); T.diag = String(e && e.name || e); return draw(app); }
-  let closed; r._closed = new Promise(res => (closed = res));
-  const diag = () => [code || (audio ? (got ? 'parlato' : 'nessuna parola') : 'audio non arrivato'), `${((Date.now() - t0) / 1000).toFixed(1)}s`].join(' · ');
-  const mine = () => T && my === attempt && !finished;
-  const done = ok => {
-    if (!mine()) return; finished = true; clearTimeout(timer);
-    if (ok) { score(T.tries === 0 && !T.reveal); T.state = 'ok'; T.diag = ''; draw(app); advT = setTimeout(() => { if (T && T.item === item && view() === 'talk') { next(); draw(app); } }, 1100); return; }
-    T.tries++; if (T.tries >= 2) T.reveal = true;
-    if (got) score(false);
-    T.state = 'retry';
-    T.msg = got ? '' : !audio ? tt('noAudio') : tt('none');
-    T.diag = got ? '' : diag();
-    draw(app);
-  };
-  r.onstart = () => { if (mine()) T.diag = ''; };
-  r.onaudiostart = () => { audio = true; };
-  r.onspeechstart = () => { audio = true; };
-  r.onresult = e => {
-    if (!mine()) return;
-    audio = true;
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const res = e.results[i];
-      for (let j = 0; j < res.length; j++) { const tx = res[j].transcript; if (tx && tx.trim()) { got = true; alts.push(tx); } }
-      if (res[0] && res[0].transcript) T.heard = res[0].transcript.trim();
-    }
-    const h = $('#t-heard'); if (h) h.textContent = T.heard ? `「${T.heard}」` : '';
-    if (matches(item, alts.slice(-12))) done(true); // giusto: si mostra subito, la sessione chiude da sola
-  };
-  r.onerror = e => {
-    if (!mine()) return;
-    code = (e && e.error) || 'errore';
-    if (code === 'no-speech' || code === 'aborted') return; // decide onend
-    finished = true; clearTimeout(timer);
-    T.state = 'err';
-    T.msg = code === 'not-allowed' || code === 'service-not-allowed'
-      ? [tt('denied'), IOS ? (STANDALONE() ? tt('pwa') : tt('dict')) : ''].filter(Boolean).join(' ')
-      : code === 'audio-capture' ? tt('busy') : code === 'network' ? tt('net') : tt('none');
-    T.diag = diag();
-    draw(app);
-  };
-  r.onend = () => {
-    if (live === r) live = null; closed();
-    const m = $('#t-mic'); if (m) m.classList.remove('wait');
-    if (!mine()) return;
-    // chiusa subito senza audio: un altro tentativo, senza dire niente
-    if (!audio && !got && !retry && Date.now() - t0 < 1500) { setTimeout(() => { if (mine()) cue().then(() => { if (mine()) { finished = true; run(app, my, 1); } }); }, 300); return; }
-    done(matches(item, alts));
-  };
-  live = r;
-  try { r.start(); } catch (e) { live = null; closed(); T.state = 'err'; T.msg = tt('none'); T.diag = 'start: ' + (e && e.name || e); return draw(app); }
-  T.state = 'listen';
+async function startRec(app) {
+  if (!micOk()) { T.msg = tt('noSR'); T.state = 'err'; return draw(app); }
+  if (T.state === 'prep' || T.state === 'listen') return;
+  clearTimeout(advT);
+  const item = T.item, me = T;
+  T.state = 'prep'; T.heard = ''; T.msg = ''; T.diag = ''; T.load = null; T.work = false;
   draw(app);
-  // se Safari non chiude mai la sessione: dopo 10 s si mostra Riprova (la sessione resta aperta e chiude da sola)
-  timer = setTimeout(() => { if (mine()) { if (matches(item, alts)) done(true); else done(false); } }, 10000);
+  const r = await listen({
+    match: alts => matches(item, alts),
+    targets: [{ reads: item.reads.concat(item.forms || []), form: (item.forms && item.forms[0]) || item.reads[0] }],
+    distractors: distractorsFor(item), sentence: !!(T.opts && T.opts.sentence),
+    onState: (s, pct) => { if (T !== me || T.item !== item) return; T.state = s === 'listen' ? 'listen' : 'prep'; T.load = s === 'load' ? pct : null; T.work = s === 'work'; draw(app); },
+    onHeard: h => { if (T !== me || T.item !== item) return; T.heard = h; const el = $('#t-heard'); if (el) el.textContent = h ? `「${h}」` : ''; },
+  });
+  if (T !== me || T.item !== item || r.err === 'cancel') return;
+  T.load = null; T.work = false;
+  if (r.ok) { score(T.tries === 0 && !T.reveal); T.state = 'ok'; draw(app); advT = setTimeout(() => { if (T && T.item === item && view() === 'talk') { next(); draw(app); } }, 1100); return; }
+  if (r.err && r.err !== 'none' && r.err !== 'noAudio') {
+    T.state = 'err';
+    T.msg = r.err === 'denied' ? tt('denied') : r.err === 'busy' ? tt('busy') : r.err === 'net' ? tt('net') : r.err === 'load' ? tt('load') : r.err === 'noSR' ? tt('noSR') : tt('none');
+    return draw(app);
+  }
+  T.tries++; if (T.tries >= 2) T.reveal = true;
+  if (r.got) score(false);
+  T.state = 'retry';
+  T.msg = r.got ? '' : r.err === 'noAudio' ? tt('noAudio') : tt('none');
+  draw(app);
 }
 
 // ---- schermata ----
@@ -195,7 +120,7 @@ function draw(app) {
   const showRo = st === 'ok' || T.reveal;
   const sent = T.opts && T.opts.sentence;
   const size = sent ? 'kit' : sc === 'kanji' || len === 1 ? 'k1' : len <= 3 ? 'k3' : len <= 5 ? 'k5' : 'k8';
-  const lbl = st === 'listen' ? tt('listening') : st === 'prep' ? '…' : st === 'ok' ? tt('ok') : st === 'retry' ? tt('again') : st === 'err' ? '' : tt('tap');
+  const lbl = st === 'listen' ? tt('listening') : st === 'prep' ? (T.load != null ? `${tt('loading')} ${T.load}%` : T.work ? tt('work') : '…') : st === 'ok' ? tt('ok') : st === 'retry' ? tt('again') : st === 'err' ? '' : tt('tap');
   app.innerHTML = head + `<div class="talk">
     <div class="t-card ${st}"><div class="t-sym ${size}" ${sent ? '' : 'lang="ja"'}>${esc(it.show)}</div>
       ${sent ? `<div class="t-ja" lang="ja">${showRo ? esc(it.ja) : '&nbsp;'}</div>` : ''}
@@ -262,3 +187,4 @@ function injectCss() {
 }`;
   document.head.appendChild(s);
 }
+if (typeof window !== 'undefined') window.JCA_TALK = () => T && { item: T.item, state: T.state, heard: T.heard };

@@ -9,12 +9,13 @@ import { $, $$, esc, IC, toast, logo } from './ui.js';
 import { startExercise, renderExercise } from './exercise.js';
 import { startTalk, renderTalk, leaveTalk, exitTalk, tt } from './talk.js';
 import { FULL } from './full.js';
+import { renderMicDiag, leaveMicDiag } from './micdiag.js';
 
 export let view = { name: 'home' };
 let pad = null;
 export function go(name, args = {}) {
   // Impostazioni: ricorda da dove arrivo, Indietro ci riporta lì
-  if (name === 'settings' && view.name !== 'settings') args = { ...args, ret: { ...view } };
+  if (name === 'settings' && view.name !== 'settings' && !args.ret) args = { ...args, ret: { ...view } };
   if (view.leave) try { view.leave(); } catch (e) {}
   stopSpeech(); if (name === 'talk') leaveTalk(); else exitTalk(); if (pad) pad.stopAnim(); view = { name, ...args }; render(); window.scrollTo(0, 0); }
 // Header uguale in tutte le schermate: logo (torna alla Home) e rotellina delle impostazioni
@@ -32,7 +33,7 @@ function header() {
 export function render() {
   document.documentElement.lang = lang();
   const app = header();
-  const R = { home, section, alpha, sheet, kanjiHome, kanjiMenu, kanjiList, kanjiAlpha, soon, settings, full, fullCat, fx: a => view.render(a), ex: renderExercise, talk: a => renderTalk(a, () => view.name) }[view.name] || home;
+  const R = { home, section, alpha, sheet, kanjiHome, kanjiMenu, kanjiList, kanjiAlpha, soon, settings, full, fullCat, micdiag: a => { view.leave = leaveMicDiag; renderMicDiag(a, () => go('settings', { ret: view.ret })); }, fx: a => view.render(a), ex: renderExercise, talk: a => renderTalk(a, () => view.name) }[view.name] || home;
   R(app);
 }
 const PDF = { hira: 'pdf/hiragana.pdf', kata: 'pdf/katakana.pdf', kanji: 'pdf/kanji.pdf' };
@@ -307,6 +308,7 @@ function settings(app) {
     ${li(t('sPen'), t('sPenSub'), `<button class="switch" role="switch" id="s-pen" aria-checked="${device.pencilOnly}" aria-label="${esc(t('sPen'))}"></button>`)}
     ${li(t('sVoice'), '', seg('rate', [['slow', t('slow')], ['normal', t('normalV')]], st.rate) + `<button class="icon-btn" id="s-test" aria-label="${esc(t('play'))}">${IC.sound}</button>`)}
     ${A ? li(t('sAccount'), A.email ? t('signedAs', A.email) : t('notSigned'), `<button class="btn" id="s-acc">${esc(A.email ? t('signOut') : t('signIn'))}</button>`) : ''}
+    ${li(lang() === 'ja' ? 'マイクの しんだん' : 'Diagnostica microfono', lang() === 'ja' ? '' : 'Prova il microfono e guarda cosa succede', `<button class="btn" id="s-mic">${esc(lang() === 'ja' ? 'ひらく' : 'Apri')}</button>`)}
     ${li(t('sReset'), t('sResetSub'), `<button class="btn" id="s-reset">${esc(view.confirm ? t('resetSure') : t('reset'))}</button>`)}
   </div>
   <p class="muted small center" style="margin-top:14px">v__VER__ · VOICEVOX:No.7</p></div>`;
@@ -321,6 +323,7 @@ function settings(app) {
   }));
   $('#s-pen').onclick = () => { device.pencilOnly = !device.pencilOnly; device.penSeen = true; saveDevice(); render(); };
   $('#s-test').onclick = () => speak('こんにちは');
+  $('#s-mic').onclick = () => go('micdiag', { ret: view.ret });
   const ac = $('#s-acc'); if (ac) ac.onclick = () => (A.email ? A.signOut() : A.show());
   $('#s-reset').onclick = () => { if (!view.confirm) { view.confirm = true; render(); return; } resetAll(); toast(t('resetDone')); go('home'); };
 }

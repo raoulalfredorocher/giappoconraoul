@@ -37,3 +37,8 @@ Tratti: [KanjiVG](https://kanjivg.tagaini.net) di Ulrich Apel, licenza CC BY-SA 
 
 Voce: audio in `audio/` generato con [VOICEVOX](https://voicevox.hiroshiba.jp) — **VOICEVOX:No.7** (stile アナウンス), normale e lenta.
 Per rigenerarlo dopo aver cambiato parole o kanji: `app/tools/voce/gen.py` (VOICEVOX core 0.16; poi copiare l'elenco degli hash in `app/src/voice-index.js`); i testi senza file usano la voce del sistema.
+
+Microfono: modulo unico `app/src/voice-in.js`. Su iPhone/iPad registra con un solo stream (getUserMedia) e riconosce sul dispositivo
+con **SenseVoiceSmall** int8 (FunAudioLLM, export ONNX di k2-fsa/sherpa-onnx, licenza in `asr/LICENSE-SenseVoice.txt`) su
+**onnxruntime-web** 1.22 (`asr/ort/`, MIT); il modello è diviso in `asr/sv.onnx.part*` e resta nella cache dopo il primo scaricamento.
+Su Chrome/Edge usa Web Speech. Impostazioni › Diagnostica microfono mostra stato e registro. Test: `node test/mic-local.js`.

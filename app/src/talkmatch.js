@@ -13,7 +13,8 @@ const EXTRA = `あ:亜阿 い:胃井位意以医 う:鵜卯有 え:絵江柄餌 
 const READ = {};
 const addR = (k, r) => { (READ[k] = READ[k] || new Set()).add(r); };
 for (const tok of EXTRA.split(/\s+/)) { const [r, ks] = tok.split(':'); if (ks) for (const k of ks) addR(k, r); }
-export function addReadings(list) { for (const { k, yomi } of list) if (k && yomi) addR(k, yomi); }
+// tutte le letture on/kun dei kanji (in hiragana): il riconoscitore scrive spesso le parole in kanji (顔, 駅, 記憶...)
+export function addReadings(list) { for (const { k, yomi, on, kun } of list) if (k) for (const r of [yomi, ...(on || []), ...(kun || [])]) if (r) addR(k, toHira(r)); }
 const DIG = { 0: ['ぜろ', 'れい'], 1: ['いち'], 2: ['に'], 3: ['さん'], 4: ['よん', 'し'], 5: ['ご'], 6: ['ろく'], 7: ['なな', 'しち'], 8: ['はち'], 9: ['きゅう', 'く'], 10: ['じゅう'], 100: ['ひゃく'], 1000: ['せん'] };
 
 const clean = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[\s、。，．,.!?！？・「」『』"'’〜~…ー-]+$/g, '').replace(/[\s、。，．,!?！？・「」『』"“”〜~…]/g, '');
