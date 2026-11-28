@@ -204,6 +204,9 @@ async function exerciseRound(page, label, { wrong = false } = {}) {
   { // romaji sbagliato
     const it = await item(page); await drawWord(page, it.target); await page.fill('#x-ro', 'xyz'); await tap(page, '#x-check'); await sleep(80);
     ok(/fb bad/.test(await fbText(page)), 'romaji sbagliato segnalato'); await tap(page, '#x-skip'); await tap(page, '#x-next'); }
+  { // romaji vuoto: facoltativo, conta solo la scrittura
+    const it = await item(page); await drawWord(page, it.target); await tap(page, '#x-check'); await sleep(80);
+    ok(/fb (ok|tip)/.test(await fbText(page)), 'romaji vuoto non e\' un errore: ' + (await fbText(page)).slice(0, 60)); if (await page.$('#x-next')) await tap(page, '#x-next'); }
   await tap(page, '#x-back'); await sleep(100);
 
   console.log('5. Hiragana › Vocabolario (parola intera)');
