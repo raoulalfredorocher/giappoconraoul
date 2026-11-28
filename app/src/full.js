@@ -7,6 +7,7 @@ import { startListen } from './listen.js';
 import { startRead } from './lettura.js';
 import { STRUCT } from './struct.js';
 import { DIALOGHI } from './dialog.js';
+import { openSheets } from './foglio.js';
 export const FULL = [
   WRITING,
   { id: 'listen', k: '聞', it: 'Listening', ja: '聞く', items: [
@@ -19,4 +20,5 @@ export const FULL = [
   ] },
   STRUCT,
   DIALOGHI,
+  { id: 'draw', k: '筆', it: 'Foglio libero', ja: '手書き', start: openSheets, items: [{ id: 'd-sheets', k: '筆', it: 'Fogli', sub: 'Penna e gomma', start: openSheets }] },
 ];

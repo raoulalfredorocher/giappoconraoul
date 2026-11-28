@@ -300,7 +300,7 @@ function full(app) {
   app.innerHTML = `<div class="narrow">${top('<span class="jpt">総合日本語</span>')}
     <div class="choices">${cats.map(c => choiceRow('f-' + c.id, c.k, c.it, c.items.map(i => i.it).join(' · '))).join('')}</div></div>`;
   wireBack(['home']);
-  cats.forEach(c => { $('#f-' + c.id).onclick = () => go('fullCat', { cat: c.id }); });
+  cats.forEach(c => { $('#f-' + c.id).onclick = () => (c.start ? c.start(go) : go('fullCat', { cat: c.id })); });
 }
 function fullCat(app) {
   const c = FULL.find(x => x && x.id === view.cat);

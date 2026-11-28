@@ -396,13 +396,15 @@ if(cfg&&cfg.apiKey){
       window.JCA_AUTH.email=u?u.email:null;
       if(u){const ref=F.doc(db,'users',u.uid,'hiragana','japan');
         window.JCA_SYNC={get:async()=>{const s=await F.getDoc(ref);return s.exists()?s.data():null;},set:d=>F.setDoc(ref,d)};
+        const dref=id=>F.doc(db,'users',u.uid,'hiragana',id);
+        window.JCA_DOCS={get:async id=>{const s=await F.getDoc(dref(id));return s.exists()?s.data():null;},set:(id,d)=>F.setDoc(dref(id),d),del:id=>F.deleteDoc(dref(id))};
         box.hidden=true;dispatchEvent(new Event('jca-sync-ready'));}
-      else{window.JCA_SYNC=null;dispatchEvent(new Event('jca-signed-out'));box.hidden=false;}
+      else{window.JCA_SYNC=null;window.JCA_DOCS=null;dispatchEvent(new Event('jca-signed-out'));box.hidden=false;}
     });
   }catch(e){console.warn('Firebase non raggiungibile: si lavora sul dispositivo',e);}
 }
 </script>
-<script src="app.js?v=bbad1166"></script>
+<script src="app.js?v=f2074655"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
