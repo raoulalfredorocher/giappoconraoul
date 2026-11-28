@@ -34,13 +34,16 @@ const TPLC = {};
 let svgEl = null, pathEl = null;
 export function hasTpl(ch) { return !!SD[ch]; }
 // tratti degli altri kanji jōyō (Alfabeto Kanji): un file a parte, caricato una volta quando serve
-let extraP = null;
+let extraP = null, extraOk = false;
 export function loadExtraStrokes() {
-  if (!extraP) extraP = fetch('data/kanji-strokes.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(j => { for (const k in j) if (!SD[k]) SD[k] = j[k]; return true; }).catch(e => { extraP = null; return false; });
+  const one = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { for (const k in j) if (!SD[k]) SD[k] = j[k]; });
+  if (!extraP) extraP = Promise.all([one('data/kanji-strokes.json'), one('data/kanji-strokes-2.json')]).then(() => (extraOk = true)).catch(e => { extraP = null; return false; });
   return extraP;
 }
-export const needStrokes = list => list.some(c => !SD[c]);
+export const needStrokes = list => !extraOk && list.some(w => [...w].some(c => !SD[c]));
+// una parola si può scrivere solo se c'è il modello di ogni carattere
+export const strokesLoaded = () => extraOk;
+export const canWrite = w => [...w].every(c => !!SD[c]);
 export function tpl(ch) {
   if (TPLC[ch]) return TPLC[ch];
   const ds = SD[ch]; if (!ds) return null;

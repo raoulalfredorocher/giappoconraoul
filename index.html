@@ -142,6 +142,12 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .kpc .kpk{position:absolute;top:-4px;right:-4px;width:36px;height:36px}
 .kpc .kpk span{width:20px;height:20px;background:var(--surface)}
 .kpc .kpk[aria-checked="true"] span{background:var(--accent);border-color:var(--accent)}
+.kgrid.wg{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+.wpc .kc .k{font-size:1.55rem;white-space:nowrap}
+.wpc .kc .r{margin-top:3px}
+.wsheet .sheet-head{flex-wrap:wrap}.wsheet .sheet-head .k{font-size:clamp(2.6rem,11vw,4.4rem);white-space:nowrap}
+.wpick{margin-top:14px;align-items:center;gap:10px}.wpick .kpk{position:static;width:36px;height:36px}
+.kq .bigk.wk{font-size:clamp(2.6rem,min(calc(80vw / var(--n)),26vh),9rem);white-space:nowrap}
 
 /* esercizi */
 .quiz{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);grid-template-areas:"side" "fb" "pad"}
@@ -396,7 +402,7 @@ if(cfg&&cfg.apiKey){
   }catch(e){console.warn('Firebase non raggiungibile: si lavora sul dispositivo',e);}
 }
 </script>
-<script src="app.js?v=44c998a7"></script>
+<script src="app.js?v=e3555399"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
