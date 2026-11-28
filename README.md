@@ -35,6 +35,8 @@ quindi uno stato vecchio di un altro dispositivo non le sovrascrive mai.
 
 Tratti: [KanjiVG](https://kanjivg.tagaini.net) di Ulrich Apel, licenza CC BY-SA 3.0 (`app/data/strokes-*.json` ne derivano, stessa licenza).
 
+Dizionari: KANJIDIC2 e JMdict © [EDRDG](https://www.edrdg.org/edrdg/licence.html), CC BY-SA 4.0. `app/data/kanji-dict.json` (2136 jōyō), `app/data/kanji-extra.json` (806 jinmeiyō) e `app/data/words-kanji.json` (1525 parole, letture verificate su JMdict) ne derivano; i significati italiani sono tradotti a mano. Tratti extra: `data/kanji-strokes.json`, `data/kanji-strokes-2.json` (KanjiVG). Test: `node test/kanji-words.js`.
+
 Voce: audio in `audio/` generato con [VOICEVOX](https://voicevox.hiroshiba.jp) — **VOICEVOX:No.7** (stile アナウンス), normale e lenta.
 Per rigenerarlo dopo aver cambiato parole o kanji: `app/tools/voce/gen.py` (VOICEVOX core 0.16; poi copiare l'elenco degli hash in `app/src/voice-index.js`); i testi senza file usano la voce del sistema.
 

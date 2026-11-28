@@ -34,13 +34,16 @@ const TPLC = {};
 let svgEl = null, pathEl = null;
 export function hasTpl(ch) { return !!SD[ch]; }
 // tratti degli altri kanji jōyō (Alfabeto Kanji): un file a parte, caricato una volta quando serve
-let extraP = null;
+let extraP = null, extraOk = false;
 export function loadExtraStrokes() {
-  if (!extraP) extraP = fetch('data/kanji-strokes.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(j => { for (const k in j) if (!SD[k]) SD[k] = j[k]; return true; }).catch(e => { extraP = null; return false; });
+  const one = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { for (const k in j) if (!SD[k]) SD[k] = j[k]; });
+  if (!extraP) extraP = Promise.all([one('data/kanji-strokes.json'), one('data/kanji-strokes-2.json')]).then(() => (extraOk = true)).catch(e => { extraP = null; return false; });
   return extraP;
 }
-export const needStrokes = list => list.some(c => !SD[c]);
+export const needStrokes = list => !extraOk && list.some(w => [...w].some(c => !SD[c]));
+// una parola si può scrivere solo se c'è il modello di ogni carattere
+export const strokesLoaded = () => extraOk;
+export const canWrite = w => [...w].every(c => !!SD[c]);
 export function tpl(ch) {
   if (TPLC[ch]) return TPLC[ch];
   const ds = SD[ch]; if (!ds) return null;
@@ -64,7 +67,7 @@ const DAKU = {};
   [...hd].forEach((c, i) => { DAKU[c] = hb[i]; DAKU[String.fromCharCode(c.charCodeAt(0) + 0x60)] = String.fromCharCode(hb.charCodeAt(i) + 0x60); });
   DAKU['ヴ'] = 'ウ'; }
 const HANDAKU = 'ぱぴぷぺぽパピプペポ';
-const LEVELS = { easy: { abs: 0.22, ratio: 1.45 }, normal: { abs: 0.16, ratio: 1.15 } };
+const LEVELS = { easy: { abs: 0.22, ratio: 1.45, seq: 0.17, seqRatio: 0.95 }, normal: { abs: 0.16, ratio: 1.15, seq: 0.15, seqRatio: 1 } };
 const famOf = c => DAKU[c] || c;
 function eqv(a, b) { const sa = SMALL_PAIRS[a] || a, sb = SMALL_PAIRS[b] || b; return sa === sb || famOf(sa) === famOf(sb); }
 function isLoop(s) { const L = pathLen(s); if (L < 1) return false; const d = Math.hypot(s[0][0] - s[s.length - 1][0], s[0][1] - s[s.length - 1][1]); return d < 0.35 * L; }
@@ -100,7 +103,18 @@ function cloudDist(a, b, cap = Infinity) {
   }
   return best / (n * 0.5);
 }
-const CLOUD = {};
+const CLOUD = {}, TBOX = {};
+const ASP_MAX = 1.6, ASP_PEN = 1.04;
+function bbox(P) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const s of P) for (const [x, y] of s) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; } return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 }; }
+const tplBox = c => TBOX[c] || (TBOX[c] = bbox(tpl(c).raw));
+// fattore verticale che porta le proporzioni del disegno verso quelle del modello (limitato); 0 = niente da correggere
+function aspectFix(ub, tb) {
+  const m = Math.max(ub.w, ub.h, 1e-6), tm = Math.max(tb.w, tb.h, 1e-6);
+  if (ub.w < m * 0.2 || ub.h < m * 0.2 || tb.w < tm * 0.2 || tb.h < tm * 0.2) return 0; // tratti quasi dritti: le proporzioni contano
+  const k = Math.max(1 / ASP_MAX, Math.min(ASP_MAX, (tb.h / tb.w) / (ub.h / ub.w)));
+  return Math.abs(k - 1) < 0.08 ? 0 : k;
+}
+const stretch = (P, b, k) => { const cy = (b.y0 + b.y1) / 2; return P.map(s => s.map(([x, y]) => [x, cy + (y - cy) * k])); };
 const tplCloud = c => CLOUD[c] || (CLOUD[c] = cloudOf(tpl(c).raw));
 
 // Testi (italiano / giapponese)
@@ -128,15 +142,31 @@ export function check(userStrokes, target, { level = 'easy', candidates = [], la
     if (HANDAKU.includes(target) && !loop && extra.length >= 2) return { ok: false, msg: M.wantCircle, hl: [] };
     if (!HANDAKU.includes(target) && loop && extra.length === 1) return { ok: false, msg: M.wantDash, hl: [] };
   }
-  const uc = cloudOf(U);
-  const dT = cloudDist(uc, tplCloud(target));
+  // forma confrontata così com'è e con le proporzioni riportate a quelle del modello (chi scrive piccolo
+  // tende a schiacciare o allungare la lettera): ogni carattere, giusto o candidato, riceve la stessa tolleranza
+  const ub = bbox(U), uc = cloudOf(U), ucv = {};
+  const dist = (c, cap = Infinity) => {
+    let d = cloudDist(uc, tplCloud(c), cap);
+    const k = aspectFix(ub, tplBox(c));
+    if (k) { const key = k.toFixed(2); const v = ucv[key] || (ucv[key] = cloudOf(stretch(U, ub, k))); d = Math.min(d, cloudDist(v, tplCloud(c), Math.min(cap, d)) * ASP_PEN); }
+    return d;
+  };
+  const dT = dist(target);
   let best = null;
-  for (const c of candidates) { if (eqv(c, target) || !SD[c]) continue; const d = cloudDist(uc, tplCloud(c), best ? best.d : Infinity); if (!best || d < best.d) best = { c, d }; }
+  for (const c of candidates) { if (eqv(c, target) || !SD[c]) continue; const d = dist(c, best ? best.d : Infinity); if (!best || d < best.d) best = { c, d }; }
   const cloudPass = dT < L.abs && (!best || dT <= best.d * L.ratio);
   let strokePass = false;
-  if (nU === nT && nT <= 8) strokePass = strokesMatch(U, T.raw, 0.19);
+  if (nU === nT && nT <= 8) strokePass = strokesCost(U, T.raw) < 0.19;
   const tooSimilar = best && best.d < dT * 0.6;
-  if (!(cloudPass || (strokePass && !tooSimilar))) {
+  // tratti nella sequenza giusta (elastica: parti più corte o più lunghe vanno bene) e più vicini al modello
+  // che a ogni altro carattere con lo stesso numero di tratti: la lettera è giusta anche se la nuvola di punti
+  // somiglia a un carattere con un numero di tratti diverso (es. て scritta stretta ≈ こ)
+  let seqPass = false;
+  if (!cloudPass && nU === nT && nT <= 8 && dT < L.abs * 1.25) {
+    const dS = strokesDtw(U, T.raw);
+    if (dS < L.seq) seqPass = !candidates.some(c => !eqv(c, target) && SD[c] && tpl(c).raw.length === nU && strokesDtw(U, tpl(c).raw) < dS * L.seqRatio);
+  }
+  if (!(cloudPass || seqPass || (strokePass && !tooSimilar))) {
     if (best && best.d < dT && best.d < L.abs) return { ok: false, msg: M.similar(best.c, ro ? ro(best.c) : ''), similar: best.c, hl: [] };
     if (nU === nT) { const a = strokeAdvice(U, target); if (a.tips.length) return { ok: false, msg: lang === 'it' ? M.almost(a.tips[0]) : M.almost(), hl: a.hl }; }
     return { ok: false, msg: M.unknown, hl: [] };
@@ -152,12 +182,32 @@ function normalizeAll(strokes) {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, sc = Math.max(x1 - x0, y1 - y0) || 1;
   return strokes.map(s => resampleStroke(s, RN).map(([x, y]) => [(x - cx) / sc, (y - cy) / sc]));
 }
-function strokesMatch(U0, T0, thr) {
+// DTW: tollera parti del tratto più lunghe o più corte (barra corta, coda lunga) mantenendo la sequenza
+function dtw(a, b) {
+  const n = a.length, m = b.length, D = new Float64Array((n + 1) * (m + 1)).fill(Infinity), K = new Uint16Array((n + 1) * (m + 1)); D[0] = 0;
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+    const c = Math.hypot(a[i - 1][0] - b[j - 1][0], a[i - 1][1] - b[j - 1][1]); const o = i * (m + 1) + j;
+    let p = (i - 1) * (m + 1) + j - 1; if (D[o - 1] < D[p]) p = o - 1; if (D[(i - 1) * (m + 1) + j] < D[p]) p = (i - 1) * (m + 1) + j;
+    D[o] = D[p] + c; K[o] = K[p] + 1;
+  }
+  return D[(n + 1) * (m + 1) - 1] / K[(n + 1) * (m + 1) - 1];
+}
+function strokesDtw(U0, T0) {
+  if (U0.length !== T0.length || U0.length > 8) return Infinity;
+  const U = normalizeAll(U0), T = normalizeAll(T0);
+  const C = U.map(u => T.map(t => Math.min(dtw(u, t), dtw(u.slice().reverse(), t))));
+  const p = bestPerm(C); if (!p) return Infinity;
+  return Math.max(...p.map((j, i) => C[i][j]));
+}
+// distanza tratto per tratto (qualsiasi ordine e verso): il peggiore dei tratti abbinati. Infinity se non confrontabile
+function strokesCost(U0, T0) {
+  if (U0.length !== T0.length || U0.length > 8) return Infinity;
   const U = normalizeAll(U0), T = normalizeAll(T0);
   const C = U.map(u => T.map(t => Math.min(sdist(u, t), sdistRev(u, t))));
-  const p = bestPerm(C); if (!p) return false;
-  return p.every((j, i) => C[i][j] < thr);
+  const p = bestPerm(C); if (!p) return Infinity;
+  return Math.max(...p.map((j, i) => C[i][j]));
 }
+export { strokesCost };
 
 // ---- Consigli concreti sulla forma di un tratto ----
 function sMeta(s) {

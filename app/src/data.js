@@ -4,6 +4,8 @@ import WK from './words-kata.js';
 import KL from '../data/kanji-list.txt';
 import SJ from '../data/strokes-kanji.json';
 import KD from '../data/kanji-dict.json';
+import KX from '../data/kanji-extra.json';
+import WJ from '../data/words-kanji.json';
 
 // Righe in hiragana: le righe katakana si ricavano spostando il codice Unicode (+0x60).
 const HROWS = [
@@ -96,34 +98,55 @@ export const KANJI = KCATS.flatMap(c => c.items);
 // I tratti dei kanji fuori da "Kanji principali" stanno in data/kanji-strokes.json (caricato quando serve).
 const BASE = new Map(KANJI.map(k => [k.k, k]));
 const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-export const KALL = KD.map(([k, yomi, it, on, kun]) => {
+// + 806 kanji jinmeiyō (nomi propri e forme antiche, ext: true)
+export const KALL = [...KD, ...KX.map(r => [...r, 1])].map(([k, yomi, it, on, kun, ext]) => {
   const b = BASE.get(k);
   const o = b || { k, yomi, it, ro: romaji(yomi) };
-  o.on = on ? on.split(' ') : []; o.kun = kun ? kun.split(' ') : []; o.base = !!b;
+  o.on = on ? on.split(' ') : []; o.kun = kun ? kun.split(' ') : []; o.base = !!b; o.ext = !!ext;
   o.rk = [...new Set([o.yomi, ...o.on, ...o.kun].filter(Boolean).map(r => roNorm(romaji(r))))];
   o.ik = fold(o.it).split(/[;,()]/).map(x => x.trim()).filter(Boolean);
   return o;
 });
 export const KMAP = new Map(KALL.map(k => [k.k, k]));
+// Parole e composti comuni (JMdict): scrittura, lettura in kana, significato in italiano
+export const WALL = WJ.map(([k, yomi, it], i) => ({ k, yomi, it, ro: romaji(yomi), word: true, n: i, rk: roNorm(romaji(yomi)), kana: toHira(yomi),
+  ik: fold(it).split(/[;,()]/).map(x => x.trim()).filter(Boolean) }));
+export const WMAP = new Map(WALL.map(w => [w.k, w]));
+// un elemento scelto: kanji o parola
+export const itemOf = c => KMAP.get(c) || WMAP.get(c);
+const prep = q => { q = String(q || '').trim(); const kana = /[ぁ-ヿ]/.test(q); return { q, kana, r: roNorm(kana ? romaji(q) : q), f: fold(q).replace(/\s+/g, ' ') }; };
+const itScore = (ik, f) => { let s = 9; for (const m of ik) { if (m === f) return 0; if (f.length >= 2 && (m.startsWith(f) || m.split(' ').some(w => w.startsWith(f)))) s = Math.min(s, 2); } return s; };
 // cerca in romaji (on/kun, anche senza accenti o con varianti si/shi...), in italiano, in kana o col kanji stesso
-export function kanjiSearch(q) {
-  q = String(q || '').trim(); if (!q) return [];
+export function kanjiSearch(q0) {
+  const { q, kana, r, f } = prep(q0); if (!q) return [];
   const chars = [...q].filter(c => KMAP.has(c));
   if (chars.length) return [...new Set(chars)].map(c => KMAP.get(c));
-  const kana = /[ぁ-ヿ]/.test(q);
-  const r = roNorm(kana ? romaji(q) : q), f = fold(q).replace(/\s+/g, ' ');
   const out = [];
   for (const k of KALL) {
     let s = 9;
     if (r && k.rk.includes(r)) s = 0;
-    for (const m of k.ik) {
-      if (m === f) { s = Math.min(s, 0); break; }
-      if (f.length >= 2 && (m.startsWith(f) || m.split(' ').some(w => w.startsWith(f)))) s = Math.min(s, 2);
-    }
+    s = Math.min(s, itScore(k.ik, f));
     if (s > 1 && r.length >= 2 && !kana && k.rk.some(x => x.startsWith(r))) s = Math.min(s, 3);
-    if (s < 9) out.push([s + (k.base ? 0 : 0.5), k]);
+    if (s < 9) out.push([s + (k.base ? 0 : k.ext ? 0.7 : 0.5), k]);
   }
   return out.sort((a, b) => a[0] - b[0]).slice(0, 80).map(x => x[1]);
+}
+// parole: romaji o kana della lettura (anche solo l'inizio), italiano, oppure scrittura che contiene il testo cercato
+export function wordSearch(q0) {
+  const { q, kana, r, f } = prep(q0); if (!q) return [];
+  const out = [];
+  const hasK = /[\u3400-\u9fff]/.test(q), qh = toHira(q.replace(/\s+/g, ''));
+  for (const w of WALL) {
+    let s = 9;
+    if (hasK || kana) { if (w.k === q || w.kana === qh) s = 0; else if (w.k.includes(q)) s = 1; else if (kana && w.kana.startsWith(qh)) s = 2; }
+    else {
+      if (r && w.rk === r) s = 0;
+      s = Math.min(s, itScore(w.ik, f));
+      if (s > 2 && r.length >= 3 && w.rk.startsWith(r)) s = 3;
+    }
+    if (s < 9) out.push([s + w.n / 1e5, w]);
+  }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, 60).map(x => x[1]);
 }
 
 // A quale riga appartiene un kana (per filtrare le parole in base alle righe scelte)

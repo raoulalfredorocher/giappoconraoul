@@ -1,6 +1,6 @@
 // Parla: l'app mostra un kana, una parola o un kanji; si legge a voce premendo il microfono.
 // Microfono: modulo unico voice-in.js (su iPhone/iPad riconoscimento sul dispositivo, su Chrome Web Speech).
-import { ROWS, WORDS, KANJI, KALL, KMAP, romaji, rowOf } from './data.js';
+import { ROWS, WORDS, KANJI, KALL, KMAP, WALL, itemOf, romaji, rowOf } from './data.js';
 import { S, record, pick, setUi } from './store.js';
 import { speak, stopSpeech } from './speech.js';
 import { listen, micEnter, micLeave, cancelListen, micOk } from './voice-in.js';
@@ -8,7 +8,7 @@ import { lang } from './i18n.js';
 import { $, $$, esc, IC, toast } from './ui.js';
 import { matches, addReadings } from './talkmatch.js';
 
-addReadings(KALL);
+addReadings(KALL); addReadings(WALL);
 
 const TX = {
   it: { talk: 'Parla', talkSub: 'Leggi ad alta voce', letters: 'Lettere', words: 'Parole', tap: 'Tocca e leggi', listening: 'Ti ascolto…', ok: 'Giusto!',
@@ -33,7 +33,7 @@ let T = null, advT = null;
 function pool() {
   const sc = T.script;
   if (T.opts) return T.opts.items;
-  if (sc === 'kanji') return S.sel.kanji.list.map(c => KMAP.get(c)).filter(Boolean).map(k => ({ key: 'kanji:' + k.k, show: k.k, reads: [k.yomi], ro: k.ro, it: k.it, say: k.yomi }));
+  if (sc === 'kanji') return S.sel.kanji.list.map(itemOf).filter(Boolean).map(k => ({ key: 'kanji:' + k.k, show: k.k, reads: [k.yomi], ro: k.ro, it: k.it, say: k.yomi }));
   const sel = new Set(S.sel[sc].rows);
   if (T.mode === 'letters') return ROWS[sc].filter(r => sel.has(r.id)).flatMap(r => r.chars).map(c => ({ key: `${sc}:c:${c}`, show: c, reads: [c], ro: romaji(c), say: c }));
   let ws = WORDS[sc].filter(w => w.chars.every(c => { const r = rowOf(c); return r === null || sel.has(r); }));
@@ -119,7 +119,7 @@ function draw(app) {
   const st = T.state, len = [...it.show].length;
   const showRo = st === 'ok' || T.reveal;
   const sent = T.opts && T.opts.sentence;
-  const size = sent ? 'kit' : sc === 'kanji' || len === 1 ? 'k1' : len <= 3 ? 'k3' : len <= 5 ? 'k5' : 'k8';
+  const size = sent ? 'kit' : len === 1 ? 'k1' : len <= 3 ? 'k3' : len <= 5 ? 'k5' : 'k8';
   const lbl = st === 'listen' ? tt('listening') : st === 'prep' ? (T.load != null ? `${tt('loading')} ${T.load}%` : T.work ? tt('work') : '…') : st === 'ok' ? tt('ok') : st === 'retry' ? tt('again') : st === 'err' ? '' : tt('tap');
   app.innerHTML = head + `<div class="talk">
     <div class="t-card ${st}"><div class="t-sym ${size}" ${sent ? '' : 'lang="ja"'}>${esc(it.show)}</div>

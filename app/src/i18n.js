@@ -26,7 +26,7 @@ const T = {
     fewWords: 'Poche parole con le righe scelte: uso tutte le parole.', noRows: 'Scegli almeno una riga nell’Alfabeto.',
     soon: 'Presto qui.', soonGram: 'Qui arriveranno grammatica e tempi verbali.', soonFull: 'Qui arriverà il percorso completo.',
     kanjiLinks: 'Collegamenti', kanjiLinksSub: 'Tempi verbali e collegamenti: più avanti.',
-    kanjiPdf: 'Kanji principali', kanjiMenu: 'Kanji', kanjiAlpha: 'Alfabeto Kanji', kSearch: 'romaji o italiano', kChosen: n => (n === 1 ? '1 scelto' : `${n} scelti`), noKanji: 'Scegli i kanji', kNone: 'Nessun kanji', kanjiPdfNone: 'Il PDF dei kanji non è ancora caricato. Intanto ecco i kanji di base.',
+    kanjiPdf: 'Kanji principali', kanjiMenu: 'Kanji', kanjiAlpha: 'Alfabeto Kanji', kSearch: 'romaji, kana o italiano', kChosen: n => (n === 1 ? '1 scelto' : `${n} scelti`), kWords: 'Parole', kKanji: 'Kanji', kPicked: 'Scelta per gli esercizi', noKanji: 'Scegli i kanji', kNone: 'Nessun kanji', kanjiPdfNone: 'Il PDF dei kanji non è ancora caricato. Intanto ecco i kanji di base.',
     strokes: n => (n === 1 ? '1 tratto' : `${n} tratti`), tryIt: 'Guarda l’ordine dei tratti, poi scrivilo tu.',
     // impostazioni
     sTheme: 'Aspetto', themeAuto: 'Auto', themeLight: 'Chiaro', themeDark: 'Scuro',
@@ -63,7 +63,7 @@ const T = {
     fewWords: 'ことばが すくないので、ぜんぶ つかいます。', noRows: '五十音で ぎょうを えらんでください。',
     soon: 'じゅんびちゅう', soonGram: 'ここに 文法が はいります。', soonFull: 'ここに 総合コースが はいります。',
     kanjiLinks: 'つながり', kanjiLinksSub: 'じゅんびちゅう',
-    kanjiPdf: 'おもな 漢字', kanjiMenu: '漢字', kanjiAlpha: '漢字 一覧', kSearch: 'ローマ字・イタリア語', kChosen: n => `${n}字`, noKanji: '漢字を えらぶ', kNone: 'ありません', kanjiPdfNone: 'PDFは まだ ありません。きほんの 漢字です。',
+    kanjiPdf: 'おもな 漢字', kanjiMenu: '漢字', kanjiAlpha: '漢字 一覧', kSearch: 'ローマ字・かな・イタリア語', kChosen: n => `${n}字`, kWords: 'ことば', kKanji: '漢字', kPicked: 'れんしゅうに つかう', noKanji: '漢字を えらぶ', kNone: 'ありません', kanjiPdfNone: 'PDFは まだ ありません。きほんの 漢字です。',
     strokes: n => `${n}画`, tryIt: '書き順を 見てから 書いてみましょう。',
     sTheme: 'テーマ', themeAuto: '自動', themeLight: 'ライト', themeDark: 'ダーク',
     sLang: '言語', sLevel: 'チェック', sLevelSub: 'やさしい・きびしい', easy: 'やさしい', normal: 'きびしい',

@@ -1,7 +1,7 @@
 // Esercizi: Allenamento (lettere / audio), Vocabolario (scrittura / audio), Kanji (scrivi / simbolo / audio).
-import { ROWS, WORDS, KANJI, KMAP, RO, romaji, roNorm, rowOf, homophones } from './data.js';
+import { ROWS, WORDS, KANJI, KMAP, RO, romaji, roNorm, rowOf, homophones, itemOf } from './data.js';
 import { S, device, record, pick, stat, setUi } from './store.js';
-import { check, hasTpl, loadExtraStrokes, needStrokes } from './recog.js';
+import { check, hasTpl, loadExtraStrokes, needStrokes, canWrite } from './recog.js';
 import { Pad, fitPad } from './pad.js';
 import { speak, stopSpeech } from './speech.js';
 import { t, lang } from './i18n.js';
@@ -16,13 +16,13 @@ const MODE_LABEL = { letters: 'letters', audio: 'audio', write: 'writing', kwrit
 
 let Q = null, pad = null;
 // solo i kanji scelti nell'Alfabeto Kanji
-export const selKanji = () => S.sel.kanji.list.map(c => KMAP.get(c)).filter(Boolean);
+export const selKanji = () => S.sel.kanji.list.map(itemOf).filter(Boolean);
 export function currentPad() { return pad; }
 
 const CANDS = {};
 function candidates(script) {
   if (CANDS[script]) return CANDS[script];
-  if (script === 'kanji') return [...new Set([...KANJI.map(k => k.k), ...S.sel.kanji.list])].filter(hasTpl);
+  if (script === 'kanji') return [...new Set([...KANJI.map(k => k.k), ...[...S.sel.kanji.list.join('')]])].filter(hasTpl);
   const out = []; for (const r of ROWS[script]) for (const it of r.chars) if ([...it].length === 1) out.push(it);
   return (CANDS[script] = out);
 }
@@ -32,7 +32,7 @@ const roOf = c => RO[c] || romaji(c);
 function selectedRows(script) { const sel = new Set(S.sel[script].rows); return ROWS[script].filter(r => sel.has(r.id)); }
 function poolFor(Qs) {
   const { script, kind } = Qs;
-  if (script === 'kanji') return selKanji().map(k => ({ key: 'kanji:' + k.k, k }));
+  if (script === 'kanji') { const all = selKanji(); const ok = Qs.mode === 'ksym' ? all : all.filter(k => canWrite(k.k)); return (ok.length ? ok : all.filter(k => canWrite(k.k))).map(k => ({ key: 'kanji:' + k.k, k })); }
   if (kind === 'train') {
     const items = selectedRows(script).flatMap(r => r.chars);
     return items.map(c => ({ key: `${script}:c:${c}`, c }));
@@ -182,8 +182,8 @@ function kanjiView(it, done, actions) {
   const inp = it.needIt ? `<input class="ans" id="x-it" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="${esc(t('italianPh'))}" value="${esc(Q.vals.it)}" ${done ? 'readonly' : ''}>` : '';
   const reveal = done ? `<div class="reveal"><span class="k">${esc(it.target || it.k)}</span><span>${esc(it.ro)}${it.it ? ' · ' + esc(it.it) : ''}</span></div>` : '';
   let prompt;
-  if (Q.mode === 'kwrite') prompt = `<section class="kp"><div class="khead"><div class="kmw"><div class="kmean">${esc(it.show)}</div><div class="kask">${esc(t('writeKanji'))}</div></div>${say}</div>${reveal}</section>`;
-  else if (Q.mode === 'ksym') prompt = `<section class="kp kbig"><div class="bigk">${esc(it.showKanji)}</div><div class="krow">${inp}${say}</div>${reveal}</section>`;
+  if (Q.mode === 'kwrite') prompt = `<section class="kp"><div class="khead"><div class="kmw"><div class="kmean">${esc(it.show)}</div><div class="kask">${esc(t([...it.target].length > 1 ? 'writeWord' : 'writeKanji'))}</div></div>${say}</div>${reveal}</section>`;
+  else if (Q.mode === 'ksym') prompt = `<section class="kp kbig"><div class="bigk${[...it.showKanji].length > 1 ? ' wk' : ''}" style="--n:${[...it.showKanji].length}">${esc(it.showKanji)}</div><div class="krow">${inp}${say}</div>${reveal}</section>`;
   else prompt = `<section class="kp"><div class="krow"><button class="btn primary klisten" id="x-play" aria-label="${esc(t('play'))}">${IC.play}<span>${esc(t(Q.played ? 'replay' : 'play'))}</span></button>${inp}</div>${reveal}</section>`;
   const fb = `<div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` : ''}</div>`;
   const tools = it.pad && !done && Q.phase !== 'bad' ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button><button class="icon-btn" id="x-model" aria-label="${esc(t('model'))}">${IC.eye}</button>` : '';
@@ -203,6 +203,7 @@ function fitKanji() {
   pad.c.style.width = pad.c.style.height = '0px';
   const side = Math.floor(Math.min(slot.clientWidth, slot.clientHeight, 760));
   const f = { l: 1, m: 0.7, s: 0.4 }[device.padSize || 'l'] || 1;
+  if (pad.free) { const W = Math.floor(Math.min(slot.clientWidth, 960)); const h = Math.min(slot.clientHeight, 540, Math.max(W / pad.n * 1.05, W * 0.3)); pad.layoutFree(Math.floor(Math.max(90, h * Math.max(f, 0.55))), W); return; }
   pad.layout(Math.max(110, Math.floor(side * f)), 1);
 }
 let kResizeT = null;
@@ -298,7 +299,7 @@ function doCheck() {
     if (!groups.some(g => g.length) && !(it.needRo && Q.vals.ro)) { toast(t('writeFirst')); return; }
     const chars = [...it.target];
     // in "audio" valgono anche i kana con lo stesso suono (じ/ぢ, ず/づ, お/を) e, per i kanji, quelli con la stessa lettura
-    const variants = it.audio ? (Q.script === 'kanji' ? selKanji().filter(k => k.yomi === it.yomi).map(k => [k.k]) : homophones(it.target).map(v => [...v])) : [chars];
+    const variants = it.audio ? (Q.script === 'kanji' ? [[...it.target], ...selKanji().filter(k => k.yomi === it.yomi && k.k !== it.target && [...k.k].length === chars.length && canWrite(k.k)).map(k => [...k.k])] : homophones(it.target).map(v => [...v])) : [chars];
     const run = groups => { const cf = [], lines = [], tips = []; let allOk = true, nOk = 0;
     chars.forEach((c, i) => {
       if (Q.cellFb[i] && Q.cellFb[i].state === 'ok') { cf[i] = Q.cellFb[i]; return; }
