@@ -106,13 +106,19 @@ export function renderExercise(app) {
   const actions = done ? `${train ? '' : listenBtn}<button class="btn primary grow" id="x-next">${esc(t('next'))} ${IC.next}</button>`
     : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button><button class="btn primary grow" id="x-retry">${esc(t('retry'))}</button>`
     : `<button class="btn primary grow" id="x-check">${IC.check} ${esc(t('check'))}</button>`;
+  // pulsanti: secondari (a sinistra) + principale (a destra); su iPad due metà uguali
+  const tsec = (!done ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button><button class="btn" id="x-model">${IC.eye}<span class="hide-phone">${esc(t('model'))}</span></button>` : '')
+    + (done ? (train ? '' : listenBtn) : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button>` : '');
+  const pri = done ? `<button class="btn primary grow" id="x-next">${esc(t('next'))} ${IC.next}</button>`
+    : Q.phase === 'bad' ? `<button class="btn primary grow" id="x-retry">${esc(t('retry'))}</button>`
+    : `<button class="btn primary grow" id="x-check">${IC.check} ${esc(t('check'))}</button>`;
   if (sc === 'kanji') app.innerHTML = kanjiView(it, done, actions);
   else app.innerHTML = head + `<div class="quiz ${it.pad ? '' : 'nopad'}${train ? ' train' : ''}">
     <div class="side">${prompt || `<section class="prompt">${big}${ask}${inputs}${reveal}
-      ${!done && it.listen && !it.audio ? `<div class="row">${listenBtn}</div>` : ''}${Q.fallback && Q.kind === 'vocab' ? `<div class="muted small">${esc(t('fewWords'))}</div>` : ''}</section>`}</div>
-    <div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` : ''}</div>
+      ${!done && it.listen && !it.audio ? `<div class="row">${listenBtn}</div>` : ''}${Q.fallback && Q.kind === 'vocab' ? `<div class="muted small">${esc(t('fewWords'))}</div>` : ''}</section>`}
+    <div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` : ''}</div></div>
     ${it.pad ? `<div class="padwrap" id="x-padwrap"><canvas class="pad" id="x-pad" aria-label="Foglio"></canvas>
-      <div class="tools">${!done ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button><button class="btn" id="x-model">${IC.eye}<span class="hide-phone">${esc(t('model'))}</span></button>` : ''}${actions}</div></div>`
+      <div class="tools">${tsec ? `<div class="tsec">${tsec}</div>` : ''}${pri}</div></div>`
       : `<div class="tools solo">${actions}</div>`}
   </div>`;
   wireHead(app);
@@ -123,7 +129,7 @@ export function renderExercise(app) {
     pad.cellFb = Q.cellFb.slice();
     pad.ghost = Q.ghost ? [...it.target].map((c, i) => (Q.cellFb[i] && Q.cellFb[i].state === 'ok' ? null : c)) : [];
     if (it.labels) pad.labels = [...it.target].map(c => labelFor(c));
-    if (sc === 'kanji') fitKanji(); else if (train) fitTrain(app); else fitPad(pad, $('#x-padwrap'), 76);
+    if (sc === 'kanji') fitKanji(); else if (window.innerWidth >= 700) fitSym(app); else if (train) fitTrain(app); else fitPad(pad, $('#x-padwrap'), 76);
     pad.locked = done || Q.phase === 'bad';
     
   } else { pad = null; if (sc === 'kanji') fitKanji(); }
@@ -191,6 +197,34 @@ let kResizeT = null;
 window.addEventListener('resize', () => { clearTimeout(kResizeT); kResizeT = setTimeout(() => { if (Q && Q.script === 'kanji' && $('#x-kq')) fitKanji(); }, 120); });
 // Allenamento: la schermata riempie l'altezza visibile; il foglio prende lo spazio che resta
 // (con un margine fisso per il messaggio dopo Controlla, così il foglio non cambia misura).
+// iPad e PC: tutto simmetrico. Orizzontale: domanda e foglio quadrati uguali affiancati, pulsanti in due metà uguali sotto.
+// Verticale: domanda, foglio e pulsanti della stessa larghezza, centrati.
+function fitSym(app) {
+  const q = $('.quiz', app), wrap = $('#x-padwrap'), bar = $('.exbar', app); if (!q || !wrap) return;
+  const root = document.getElementById('app') || app, pb = parseFloat(getComputedStyle(root).paddingBottom) || 0;
+  const land = matchMedia('(min-width:860px) and (orientation:landscape)').matches, G = 16;
+  const cw = q.parentElement.clientWidth;
+  q.style.height = ''; q.classList.add('sym'); if (bar) bar.classList.add('sym');
+  q.style.setProperty('--S', Math.min(cw, 520) + 'px');
+  const top = q.getBoundingClientRect().top + (window.scrollY || 0);
+  const avail = window.innerHeight - top - pb;
+  const tools = $('.tools', wrap), th = tools ? tools.getBoundingClientRect().height : 54;
+  const f = { l: 1, m: 0.7, s: 0.4 }[device.padSize || 'l'] || 1;
+  if (pad.free) { // parola: tutto in colonna centrata, foglio largo quanto la domanda
+    const W = Math.floor(Math.min(cw, 960));
+    q.classList.add('stack'); q.style.setProperty('--S', W + 'px'); app.style.setProperty('--qw', W + 'px');
+    const sh = $('.side', q).getBoundingClientRect().height;
+    const h = Math.min(Math.max(W / pad.n * 1.05, W * 0.3), 540, avail - sh - th - 2 * G);
+    pad.layoutFree(Math.floor(Math.max(90, h * Math.max(f, 0.55))), W); return;
+  }
+  let S;
+  if (land) S = Math.min((cw - G) / 2, avail - th - G);
+  else { const sh = $('.side', q).getBoundingClientRect().height; S = Math.min(cw, avail - sh - th - 2 * G); }
+  S = Math.floor(Math.max(260, S));
+  q.style.setProperty('--S', S + 'px');
+  app.style.setProperty('--qw', (land ? 2 * S + G : S) + 'px');
+  pad.layout(Math.floor(Math.max(110, S * f)), 1);
+}
 function fitTrain(app) {
   const q = $('.quiz.train', app), wrap = $('#x-padwrap'); if (!q || !wrap) return;
   const root = document.getElementById('app') || app, pb = parseFloat(getComputedStyle(root).paddingBottom) || 0;
