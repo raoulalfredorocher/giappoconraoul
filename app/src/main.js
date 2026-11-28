@@ -3,6 +3,7 @@ import { S, connect, disconnect, onRemoteChange } from './store.js';
 import { render, applyTheme, view, pdfAvail } from './views.js';
 import { exItem } from './exercise.js';
 import { audioFor, speak } from './speech.js';
+import { toolMode, setTool } from './tool.js';
 
 applyTheme();
 render();
@@ -17,4 +18,4 @@ for (const [k, f] of Object.entries({ hira: 'pdf/hiragana.pdf', kata: 'pdf/katak
   fetch(f, { method: 'HEAD', cache: 'no-cache' }).then(r => { const ok = r.ok && /pdf/i.test(r.headers.get('content-type') || ''); if (ok) { pdfAvail[k] = true; if (['alpha', 'kanjiHome', 'kanjiMenu', 'kanjiList'].includes(view.name)) render(); } }).catch(() => {});
 }
 // per i test automatici
-window.JCA = { S: () => S, view: () => view, item: () => exItem(), audio: audioFor, speak };
+window.JCA = { S: () => S, view: () => view, item: () => exItem(), audio: audioFor, speak, tool: toolMode, setTool };

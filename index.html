@@ -196,6 +196,7 @@ canvas.pad{display:block;background:var(--surface);border:1px solid var(--line);
 
 .side>.fbslot{margin-top:12px}.quiz.train .side>.fbslot{margin-top:10px}
 .tsec{display:contents}
+@media (max-width:440px){.quiz .tools{gap:6px}.quiz .tsec>.icon-btn{width:44px}.quiz .tsec>#x-model{padding:0 11px}.quiz .tools .btn.grow{padding:0 12px;min-width:0}}
 /* iPad e PC: simmetria. Stessa larghezza per barra, domanda, foglio e pulsanti; in orizzontale due quadrati uguali */
 @media (min-width:700px){
   .exbar.sym{max-width:var(--qw);margin-left:auto;margin-right:auto}
@@ -404,7 +405,7 @@ if(cfg&&cfg.apiKey){
   }catch(e){console.warn('Firebase non raggiungibile: si lavora sul dispositivo',e);}
 }
 </script>
-<script src="app.js?v=f2074655"></script>
+<script src="app.js?v=932020b3"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

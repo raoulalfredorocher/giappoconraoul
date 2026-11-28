@@ -4,6 +4,7 @@ import FRASI from '../data/frasi.json';
 import { ROWS, toHira, toKata } from './data.js';
 import { S, record, pick } from './store.js';
 import { check, hasTpl } from './recog.js';
+import { eraseBtn } from './tool.js';
 import { Pad } from './pad.js';
 import { speak, stopSpeech } from './speech.js';
 import { lang } from './i18n.js';
@@ -76,7 +77,7 @@ function renderW(app) {
   const reveal = done ? `<div class="wr-sol"><div class="wr-ja" lang="ja">${esc(f.ja)}</div><div class="wr-kana" lang="ja">${esc(f.w.join(' '))}</div><div class="wr-ro">${esc(f.ro)}</div></div>` : '';
   const sec = done ? `<button class="btn" id="w-say">${IC.sound}<span>${esc(tw('listen'))}</span></button>`
     : bad ? `<button class="btn" id="w-skip">${esc(tw('skip'))}</button>`
-    : `<button class="icon-btn" id="w-clear" aria-label="${esc(tw('clear'))}">${IC.clear}</button><button class="icon-btn" id="w-undo" aria-label="${esc(tw('undo'))}">${IC.undo}</button><button class="btn" id="w-model">${IC.eye}<span>${esc(tw('model'))}</span></button>`;
+    : `<button class="icon-btn" id="w-clear" aria-label="${esc(tw('clear'))}">${IC.clear}</button><button class="icon-btn" id="w-undo" aria-label="${esc(tw('undo'))}">${IC.undo}</button>${eraseBtn(lang() === 'ja' ? 'けしゴム' : 'Gomma')}<button class="btn" id="w-model">${IC.eye}<span>${esc(tw('model'))}</span></button>`;
   const pri = done ? `<button class="btn primary" id="w-next">${esc(tw('next'))} ${IC.next}</button>`
     : bad ? `<button class="btn primary" id="w-retry">${esc(tw('retry'))}</button>`
     : `<button class="btn primary" id="w-check">${IC.check} ${esc(tw('check'))}</button>`;
@@ -197,7 +198,7 @@ function css() {
 .wr-sec>#w-model{flex:1.6}
 .wr-tools .btn,.wr-tools .icon-btn{min-height:52px;height:52px;width:auto;max-width:none}
 .wr-tools .btn.primary:only-child{grid-column:1/-1}
-@media (max-width:420px){.wr-sec>#w-model span{display:none}.wr-sec>#w-model{flex:1}}
+@media (max-width:420px){.wr-sec>#w-model span{display:none}.wr-tools{grid-template-columns:auto 1fr;gap:8px}.wr-sec{gap:6px}.wr-tools .wr-sec>*{flex:none;width:46px}}
 `;
   document.head.appendChild(s);
 }

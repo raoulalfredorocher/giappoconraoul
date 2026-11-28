@@ -2,6 +2,7 @@
 import { ROWS, WORDS, KANJI, KCATS, KMAP, WMAP, RO, romaji, kanjiSearch, wordSearch, itemOf } from './data.js';
 import { S, device, saveDevice, setRows, setSetting, setKanjiSel, connected, resetAll, saveNow } from './store.js';
 import { tpl, check, hasTpl, loadExtraStrokes, strokesLoaded } from './recog.js';
+import { eraseBtn } from './tool.js';
 import { Pad, fitPad } from './pad.js';
 import { speak, stopSpeech } from './speech.js';
 import { t, lang } from './i18n.js';
@@ -149,7 +150,7 @@ function sheet(app) {
     </section></div>
     ${noPad ? '' : `<div class="fbslot" id="k-fb"><div class="fb info">${esc(t('tryIt'))}</div></div>
     <div class="padwrap" id="k-wrap"><canvas class="pad" id="k-pad"></canvas>
-      <div class="tools"><button class="icon-btn" id="k-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="btn" id="k-anim">${IC.eye}${esc(t('model'))}</button>
+      <div class="tools"><button class="icon-btn" id="k-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button>${eraseBtn(esc(t('eraser')))}<button class="btn" id="k-anim">${IC.eye}${esc(t('model'))}</button>
         <button class="btn primary grow" id="k-check">${IC.check} ${esc(t('check'))}</button></div></div>`}
   </div>`;
   const back = view.from === 'kanjiList' ? ['kanjiList'] : view.from === 'kanjiAlpha' ? ['kanjiAlpha'] : ['alpha', { script: sc }];

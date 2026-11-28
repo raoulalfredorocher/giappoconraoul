@@ -1,4 +1,5 @@
 // Esercizi: Allenamento (lettere / audio), Vocabolario (scrittura / audio), Kanji (scrivi / simbolo / audio).
+import { eraseBtn } from './tool.js';
 import { ROWS, WORDS, KANJI, KMAP, RO, romaji, roNorm, rowOf, homophones, itemOf } from './data.js';
 import { S, device, record, pick, stat, setUi } from './store.js';
 import { check, hasTpl, loadExtraStrokes, needStrokes, canWrite } from './recog.js';
@@ -119,7 +120,7 @@ export function renderExercise(app) {
     : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button><button class="btn primary grow" id="x-retry">${esc(t('retry'))}</button>`
     : `<button class="btn primary grow" id="x-check">${IC.check} ${esc(t('check'))}</button>`;
   // pulsanti: secondari (a sinistra) + principale (a destra); su iPad due metà uguali
-  const tsec = (!done ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button><button class="btn" id="x-model">${IC.eye}<span class="hide-phone">${esc(t('model'))}</span></button>` : '')
+  const tsec = (!done ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button>${eraseBtn(esc(t('eraser')))}<button class="btn" id="x-model">${IC.eye}<span class="hide-phone">${esc(t('model'))}</span></button>` : '')
     + (done ? (train ? '' : listenBtn) : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button>` : '');
   const pri = done ? `<button class="btn primary grow" id="x-next">${esc(t('next'))} ${IC.next}</button>`
     : Q.phase === 'bad' ? `<button class="btn primary grow" id="x-retry">${esc(t('retry'))}</button>`
@@ -186,7 +187,7 @@ function kanjiView(it, done, actions) {
   else if (Q.mode === 'ksym') prompt = `<section class="kp kbig"><div class="bigk${[...it.showKanji].length > 1 ? ' wk' : ''}" style="--n:${[...it.showKanji].length}">${esc(it.showKanji)}</div><div class="krow">${inp}${say}</div>${reveal}</section>`;
   else prompt = `<section class="kp"><div class="krow"><button class="btn primary klisten" id="x-play" aria-label="${esc(t('play'))}">${IC.play}<span>${esc(t(Q.played ? 'replay' : 'play'))}</span></button>${inp}</div>${reveal}</section>`;
   const fb = `<div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` : ''}</div>`;
-  const tools = it.pad && !done && Q.phase !== 'bad' ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button><button class="icon-btn" id="x-model" aria-label="${esc(t('model'))}">${IC.eye}</button>` : '';
+  const tools = it.pad && !done && Q.phase !== 'bad' ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button>${eraseBtn(esc(t('eraser')))}<button class="icon-btn" id="x-model" aria-label="${esc(t('model'))}">${IC.eye}</button>` : '';
   const bar = `<div class="kbar">${tools}${actions.replace(/<button class="btn" id="x-say">[\s\S]*?<\/button>/, '')}</div>`;
   return kanjiHead() + `<div class="kq ${it.pad ? 'haspad' : 'nopad'}" id="x-kq">
     <div class="kside">${prompt}${fb}</div>

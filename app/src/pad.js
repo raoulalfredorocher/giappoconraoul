@@ -2,13 +2,14 @@
 // Coordinate: ogni casella è 109×109 (come i modelli KanjiVG).
 import { tpl, pathLen } from './recog.js';
 import { device, saveDevice } from './store.js';
+import { toolMode, toggleTool, onTool, eraseStrokes, isEraserEvent, TapDetector } from './tool.js';
 
 const U = 109;
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 export class Pad {
-  constructor(canvas, n = 1, { onPen } = {}) {
-    this.c = canvas; this.ctx = canvas.getContext('2d');
+  constructor(canvas, n = 1, { onPen, onChange } = {}) {
+    this.c = canvas; this.ctx = canvas.getContext('2d'); canvas._pad = this;
     this.n = n; this.cols = n; this.rows = 1;
     this.strokes = []; this.cur = null; this.active = null; this.activeType = null;
     this.locked = false; this.anim = null;
@@ -17,27 +18,63 @@ export class Pad {
     this.labels = null;
     this.free = n > 1; // parola: un solo rettangolo, i caratteri si separano da soli
     this.order = 1; // 1 = sinistra→destra, -1 = destra→sinistra (scelto al controllo)
-    const pt = e => { const r = this.c.getBoundingClientRect(); const k = U * this.cols / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+    const pt = e => { const r = this.c.getBoundingClientRect(); const k = U * this.cols / r.width; this.kpx = k; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+    const ER = 13; // raggio della gomma in px sullo schermo
+    this.erasing = null; this.cursor = null; this.ops = []; this.taps = new TapDetector(); this.tapInfo = null;
+    const erase = (p, p0) => {
+      const before = this.strokes.slice(), n = eraseStrokes(this.strokes, p, ER * (this.kpx || 1), p0);
+      if (n) { const op = this.erasing && this.erasing.op; if (op) before.forEach((x, i) => { if (!this.strokes.includes(x)) op.erased.push([i, x]); }); this.cellFb = this.cellFb.map(f => (f && f.state === 'ok' ? f : null)); this._seg = null; onChange && onChange(this); }
+    };
     canvas.addEventListener('pointerdown', e => {
       if (this.locked) return;
       if (e.pointerType === 'touch' && (device.pencilOnly || this.activeType === 'pen')) return;
       if (e.pointerType === 'pen' && !device.pencilOnly && !device.penSeen) { device.penSeen = true; device.pencilOnly = true; saveDevice(); onPen && onPen(); }
-      if (this.active !== null) { if (e.pointerType === 'pen' && this.activeType === 'touch') { this.strokes.pop(); this.active = null; } else return; }
+      if (this.active !== null) { if (e.pointerType === 'pen' && this.activeType === 'touch') { if (!this.erasing) this.strokes.pop(); this.active = null; this.erasing = null; } else return; }
       e.preventDefault(); this.stopAnim();
-      // toccare di nuovo il foglio toglie gli errori segnati (restano le caselle giuste)
-      this.cellFb = this.cellFb.map(f => (f && f.state === 'ok' ? f : null));
       this.active = e.pointerId; this.activeType = e.pointerType;
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-      this.cur = [pt(e)]; this.strokes.push(this.cur); this.draw();
+      const p = pt(e);
+      this.tapInfo = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, pen: e.pointerType === 'pen' };
+      if (toolMode() === 'eraser' || isEraserEvent(e)) { // gomma: cancella i tratti interi che tocca
+        this.erasing = { last: p, op: { erased: [] } }; this.ops.push(this.erasing.op); this.cur = null; this.cursor = { p, r: ER * this.kpx }; erase(p); this.draw(); return;
+      }
+      // toccare di nuovo il foglio toglie gli errori segnati (restano le caselle giuste)
+      this.cellFb = this.cellFb.map(f => (f && f.state === 'ok' ? f : null));
+      this.cur = [p]; this.strokes.push(this.cur); this.ops.push({ add: this.cur }); this.draw();
     });
     canvas.addEventListener('pointermove', e => {
-      if (e.pointerId !== this.active) return; e.preventDefault();
+      if (e.pointerId !== this.active) { // Pencil sospesa sopra il foglio: mostra dove cancella
+        if (this.active === null && e.pointerType !== 'touch' && toolMode() === 'eraser') { const p = pt(e); this.cursor = { p, r: ER * this.kpx }; this.draw(); }
+        return;
+      }
+      e.preventDefault();
+      if (this.tapInfo) this.tapInfo.moved = Math.max(this.tapInfo.moved, Math.hypot(e.clientX - this.tapInfo.x, e.clientY - this.tapInfo.y));
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      if (this.erasing) {
+        for (const ev of (evs.length ? evs : [e])) { const p = pt(ev); erase(p, this.erasing.last); this.erasing.last = p; }
+        this.cursor = { p: this.erasing.last, r: ER * this.kpx }; this.draw(); return;
+      }
       for (const ev of (evs.length ? evs : [e])) this.cur.push(pt(ev));
       this.draw();
     });
-    const end = e => { if (e.pointerId !== this.active) return; this.active = null; this.activeType = null; this.cur = null; this.draw(); };
+    const end = e => {
+      if (e.pointerId !== this.active) return;
+      const wasErasing = !!this.erasing, ti = this.tapInfo, s = this.cur;
+      this.active = null; this.activeType = null; this.cur = null; this.erasing = null; this.tapInfo = null;
+      if (wasErasing) this.cursor = null;
+      // doppio tocco veloce con la punta della Pencil = cambia penna/gomma (i due puntini non restano)
+      if (ti && ti.pen && e.type === 'pointerup') {
+        if (this.taps.tap(e.clientX, e.clientY, ti.moved, performance.now() - ti.t)) {
+          this.strokes = this.strokes.filter(x => x !== s && x !== this._tapStroke); this._tapStroke = null; this._seg = null;
+          toggleTool(); onChange && onChange(this);
+        } else this._tapStroke = wasErasing ? null : s;
+      }
+      if (!wasErasing && s && onChange) onChange(this);
+      this.draw();
+    };
     canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch' && this.active === null && this.cursor) { this.cursor = null; this.draw(); } });
+    this.offTool = onTool(m => { if (!this.c.isConnected) { this.offTool(); return; } if (m !== 'eraser') this.cursor = null; this.draw(); });
     ['touchstart', 'touchmove'].forEach(t => canvas.addEventListener(t, e => e.preventDefault(), { passive: false }));
   }
   // dimensiona: cell = lato della casella in px; cols = caselle per riga
@@ -115,9 +152,17 @@ export class Pad {
     const o = this.order; this.order = 1; const f = this.groups(); this.order = -1; const r = this.groups(); this.order = o; this._seg = null;
     return [f, r];
   }
-  clear() { this.strokes = []; this.cellFb = []; this.stopAnim(); this.draw(); }
+  clear() { this.strokes = []; this.ops = []; this.cellFb = []; this.stopAnim(); this.draw(); }
   clearBad() { if (this.free) { this.clear(); return; } this.strokes = this.strokes.filter(s => { const f = this.cellFb[this.cellOf(s)]; return f && f.state === 'ok'; }); this.cellFb = this.cellFb.map(f => (f && f.state === 'ok' ? f : null)); this.draw(); }
-  undo() { this.strokes.pop(); this.draw(); }
+  // Annulla: toglie l'ultimo tratto oppure rimette quelli cancellati con la gomma
+  undo() {
+    while (this.ops && this.ops.length) {
+      const op = this.ops.pop();
+      if (op.add) { const i = this.strokes.indexOf(op.add); if (i >= 0) { this.strokes.splice(i, 1); this._seg = null; this.draw(); return; } }
+      else if (op.erased && op.erased.length) { op.erased.sort((a, b) => a[0] - b[0]).forEach(([i, x]) => this.strokes.splice(Math.min(i, this.strokes.length), 0, x)); this._seg = null; this.draw(); return; }
+    }
+    this.strokes.pop(); this._seg = null; this.draw();
+  }
   stopAnim() { if (this.anim) { cancelAnimationFrame(this.anim.raf); this.anim = null; } }
 
   draw() {
@@ -148,6 +193,10 @@ export class Pad {
       x.save(); x.fillStyle = css('--muted'); x.font = '500 8px Inter, sans-serif'; x.textBaseline = 'top';
       this.labels.forEach((l, i) => { if (!l) return; const [ox, oy] = this.origin(i); x.fillText(l, ox + 5, oy + 4); });
       x.restore();
+    }
+    if (this.cursor && toolMode() === 'eraser') { // cerchio della gomma
+      const { p, r } = this.cursor; x.save(); x.lineWidth = 1.5 * (this.kpx || 1); x.strokeStyle = css('--muted'); x.fillStyle = 'rgba(128,128,128,.12)';
+      x.beginPath(); x.arc(p[0], p[1], r, 0, 7); x.fill(); x.stroke(); x.restore();
     }
   }
   guides() {

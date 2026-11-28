@@ -4,6 +4,7 @@ import FRASI from '../data/frasi.json';
 import { ROWS, toHira } from './data.js';
 import { S, device, record, pick } from './store.js';
 import { check, hasTpl } from './recog.js';
+import { eraseBtn } from './tool.js';
 import { Pad } from './pad.js';
 import { speak, stopSpeech } from './speech.js';
 import { lang } from './i18n.js';
@@ -87,7 +88,7 @@ export function renderListen(app) {
   const inp = L.mode === 'it' ? `<textarea class="ans lsn-in" id="l-in" rows="2" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" placeholder="${esc(tx('ph'))}" ${done ? 'readonly' : ''}>${esc(L.vals)}</textarea>` : '';
   const reveal = done ? `<div class="lsn-sol"><div class="j">${esc(f.ja)}</div>${f.ja !== f.kana ? `<div class="kn">${esc(f.kana)}</div>` : ''}<div class="r">${esc(f.ro)}</div><div class="i">${esc(f.it)}</div></div>` : '';
   const fb = L.msg ? `<div class="fb ${L.msg.type}">${L.msg.lines.map(esc).join('<br>')}</div>` : '';
-  const sec = L.mode === 'ja' && !done && !bad ? `<button class="icon-btn" id="l-clear" aria-label="${esc(tx('clear'))}">${IC.clear}</button><button class="icon-btn" id="l-undo" aria-label="${esc(tx('undo'))}">${IC.undo}</button>` : '';
+  const sec = L.mode === 'ja' && !done && !bad ? `<button class="icon-btn" id="l-clear" aria-label="${esc(tx('clear'))}">${IC.clear}</button><button class="icon-btn" id="l-undo" aria-label="${esc(tx('undo'))}">${IC.undo}</button>${eraseBtn(lang() === 'ja' ? 'けしゴム' : 'Gomma')}` : '';
   const pri = done ? `<button class="btn primary grow" id="l-next">${esc(tx('next'))} ${IC.next}</button>`
     : bad ? `<button class="btn" id="l-skip">${esc(tx('skip'))}</button><button class="btn primary grow" id="l-retry">${esc(tx('retry'))}</button>`
     : `<button class="btn primary grow" id="l-check">${IC.check} ${esc(tx('check'))}</button>`;
