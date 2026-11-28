@@ -7,7 +7,7 @@ import { audioFor, speak } from './speech.js';
 applyTheme();
 render();
 
-onRemoteChange(() => { applyTheme(); if (view.name !== 'ex' && view.name !== 'sheet') render(); });
+onRemoteChange(() => { applyTheme(); if (!['ex', 'sheet', 'fx', 'talk'].includes(view.name)) render(); });
 addEventListener('jca-sync-ready', () => { if (window.JCA_SYNC) connect(window.JCA_SYNC).then(() => { if (view.name === 'settings') render(); }); });
 addEventListener('jca-signed-out', () => { disconnect(); if (view.name === 'settings') render(); });
 if (window.JCA_SYNC) connect(window.JCA_SYNC);

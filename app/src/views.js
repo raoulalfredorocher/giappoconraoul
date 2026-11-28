@@ -8,18 +8,20 @@ import { t, lang } from './i18n.js';
 import { $, $$, esc, IC, toast, logo } from './ui.js';
 import { startExercise, renderExercise } from './exercise.js';
 import { startTalk, renderTalk, leaveTalk, exitTalk, tt } from './talk.js';
+import { FULL } from './full.js';
 
 export let view = { name: 'home' };
 let pad = null;
 export function go(name, args = {}) {
   // Impostazioni: ricorda da dove arrivo, Indietro ci riporta lì
   if (name === 'settings' && view.name !== 'settings') args = { ...args, ret: { ...view } };
+  if (view.leave) try { view.leave(); } catch (e) {}
   stopSpeech(); if (name === 'talk') leaveTalk(); else exitTalk(); if (pad) pad.stopAnim(); view = { name, ...args }; render(); window.scrollTo(0, 0); }
 // Header uguale in tutte le schermate: logo (torna alla Home) e rotellina delle impostazioni
 function header() {
   const root = $('#app');
   if (!$('#hdr')) root.innerHTML = '<header id="hdr"></header><main id="view"></main>';
-  const wide = view.name === 'ex' || view.name === 'sheet' || view.name === 'talk';
+  const wide = view.name === 'ex' || view.name === 'sheet' || view.name === 'talk' || view.name === 'fx';
   const h = $('#hdr');
   h.className = 'home-head' + (wide ? '' : ' narrow');
   h.innerHTML = `<button class="logo-btn" id="b-home" aria-label="Home">${logo(lang())}</button><button class="icon-btn plain" id="b-set" aria-label="${esc(t('settings'))}">${IC.gear}</button>`;
@@ -30,7 +32,7 @@ function header() {
 export function render() {
   document.documentElement.lang = lang();
   const app = header();
-  const R = { home, section, alpha, sheet, kanjiHome, kanjiList, soon, settings, ex: renderExercise, talk: a => renderTalk(a, () => view.name) }[view.name] || home;
+  const R = { home, section, alpha, sheet, kanjiHome, kanjiList, soon, settings, full, fullCat, fx: a => view.render(a), ex: renderExercise, talk: a => renderTalk(a, () => view.name) }[view.name] || home;
   R(app);
 }
 const PDF = { hira: 'pdf/hiragana.pdf', kata: 'pdf/katakana.pdf', kanji: 'pdf/kanji.pdf' };
@@ -53,7 +55,7 @@ function home(app) {
   $('#h-kata').onclick = () => go('section', { script: 'kata' });
   $('#h-kanji').onclick = () => go('kanjiHome');
   $('#h-gram').onclick = () => go('soon', { what: 'gram' });
-  $('#h-full').onclick = () => go('soon', { what: 'full' });
+  $('#h-full').onclick = () => go('full');
 }
 
 // ---- Hiragana / Katakana ----
@@ -201,6 +203,25 @@ function kanjiList(app) {
     try { localStorage.setItem(KOPEN, JSON.stringify(all().filter(x => x.open).map(x => x.dataset.cat))); } catch (e) {}
   }));
   document.querySelectorAll('[data-ch]').forEach(b => (b.onclick = () => go('sheet', { script: 'kanji', ch: b.dataset.ch, from: 'kanjiList' })));
+}
+
+// ---- Giapponese completo: categorie (full.js) ----
+const choiceRow = (id, k, label, sub) => `<button class="choice" id="${id}"><span class="k">${k}</span><span class="t"><b>${esc(label)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>${IC.chev}</button>`;
+function full(app) {
+  const cats = FULL.filter(c => c && c.items && c.items.length);
+  if (!cats.length) { view.what = 'full'; soon(app); return; }
+  app.innerHTML = `<div class="narrow">${top('<span class="jpt">総合日本語</span>')}
+    <div class="choices">${cats.map(c => choiceRow('f-' + c.id, c.k, c.it, c.items.map(i => i.it).join(' · '))).join('')}</div></div>`;
+  wireBack(['home']);
+  cats.forEach(c => { $('#f-' + c.id).onclick = () => go('fullCat', { cat: c.id }); });
+}
+function fullCat(app) {
+  const c = FULL.find(x => x && x.id === view.cat);
+  if (!c) { go('full'); return; }
+  app.innerHTML = `<div class="narrow">${top(`<span class="jpt">${esc(c.ja || c.it)}</span>`)}
+    <div class="choices">${c.items.map(i => choiceRow('fi-' + i.id, i.k, i.it, i.sub)).join('')}</div></div>`;
+  wireBack(['full']);
+  c.items.forEach(i => { $('#fi-' + i.id).onclick = () => i.start(go); });
 }
 
 // ---- in arrivo ----
