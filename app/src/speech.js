@@ -20,6 +20,7 @@ export function fnv(s) {
 }
 const HAVE = new Set(IDX.split(' '));
 export const audioFor = text => { const h = fnv(voiceKey(text)); return HAVE.has(h) ? `audio/${h}${slow() ? '-s' : ''}.mp3` : null; };
+export const addVoices = hs => { for (const h of hs) HAVE.add(h); };
 
 // Un solo elemento audio, riusato: su iPhone/iPad dopo il primo tocco può ripartire anche dai timer (ripetizioni)
 let el = null, micMode = false;
