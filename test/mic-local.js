@@ -1,6 +1,6 @@
 // Microfono "sul dispositivo" (motore di iPhone/iPad) con audio vero: il microfono finto è uno stream
 // che suona i file VOICEVOX dell'app. Verifica, per molti tentativi di fila nelle schermate col microfono:
-// un solo getUserMedia (stream riusato), ogni tentativo arriva a un risultato, giusto riconosciuto, sbagliato no.
+// microfono chiuso prima di ogni voce e riaperto al tocco, ogni tentativo arriva a un risultato, giusto riconosciuto, sbagliato no.
 // Uso: python3 -m http.server 8765, poi node test/mic-local.js [url]
 const { chromium } = require('playwright');
 const URL0 = process.argv[2] || 'http://localhost:8765/';
@@ -26,7 +26,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         const ns = ac.createBufferSource(); ns.buffer = nb; ns.loop = true; ns.connect(dest); ns.start();
       }
       await ac.resume();
-      return dest.stream;
+      return new MediaStream(dest.stream.getAudioTracks().map(t => t.clone())); // nuovo stream: l'app chiude il microfono prima di ogni voce
     };
     window.__speak = async (text, slow = true) => {
       let src = window.JCA.audio(text); if (!src) return false;
@@ -119,11 +119,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // ---- Diagnostica ----
   await pg.click('#b-set'); await pg.click('#s-mic'); await pg.waitForSelector('#md-log li');
   const txt = await pg.textContent('#md-state');
-  ok(/Stream\s*live/.test(txt), 'Diagnostica: stream aperto e vivo');
+  ok(/Stream/.test(txt), 'Diagnostica: stato dello stream mostrato (chiuso tra una voce e l\'altra)');
   ok((await pg.$$('#md-log li')).length > 20, 'Diagnostica: registro degli eventi');
   await pg.screenshot({ path: require('path').join(__dirname, 'shots', 'mic-diag.png') }).catch(() => {});
   const gum = await pg.evaluate(() => window.__gum);
-  ok(gum === 1, `un solo getUserMedia per tutta la sessione (${gum})`);
+  ok(gum >= 1 && gum <= res.n + 20, `microfono riaperto solo quando serve (${gum} aperture)`); // si chiude prima di ogni voce (volume su iPhone)
   ok(!errs.length, 'nessun errore JS ' + errs.join(' | ').slice(0, 300));
   console.log(`${p} ok, ${f} falliti · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   await b.close(); process.exit(f ? 1 : 0);
