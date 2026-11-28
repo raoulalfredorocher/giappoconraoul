@@ -41,6 +41,7 @@ export function speak(text, times = 1) {
   try { if (navigator.audioSession && !micMode && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {} // suona anche col silenzioso; mai dentro Parla
   const src = audioFor(text);
   if (!src) return sysSpeak(text, times, my);
+  if (micMode && waSpeak(src, text, times, my)) return true;
   const a = player();
   try { a.pause(); } catch (e) {}
   let i = 0, done = false;
@@ -52,7 +53,27 @@ export function speak(text, times = 1) {
   play();
   return true;
 }
-export function stopSpeech() { token++; try { if (el) el.pause(); } catch (e) {} sysCancel(); }
+export function stopSpeech() { token++; try { if (el) el.pause(); } catch (e) {} try { if (cur) cur.stop(); } catch (e) {} cur = null; sysCancel(); }
+
+// ---- Parla: Web Audio invece di <audio> ----
+// Su iPhone/iPad un elemento <audio> suonato prima del riconoscimento vocale lo lascia sordo (bug WebKit 321436);
+// con Web Audio no.
+let ac = null, cur = null; const bufs = new Map();
+function waSpeak(src, text, times, my) {
+  const C = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext); if (!C) return false;
+  try { if (!ac) ac = new C(); if (ac.state === 'suspended') ac.resume().catch(() => {}); } catch (e) { return false; }
+  let get = bufs.get(src);
+  if (!get) { get = fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))); bufs.set(src, get); }
+  let i = 0;
+  const play = () => get.then(b => {
+    if (my !== token) return;
+    const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination);
+    s.onended = () => { if (cur === s) cur = null; i++; if (i < times && my === token) setTimeout(play, slow() ? 900 : 700); };
+    cur = s; s.start();
+  }).catch(() => { bufs.delete(src); if (my === token) sysSpeak(text, times - i, my); });
+  play();
+  return true;
+}
 export const hasSpeech = () => true;
 
 // ---- riserva: sintesi del sistema ----
