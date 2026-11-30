@@ -173,11 +173,8 @@ export class Pad {
       const [ox, oy] = this.origin(i); x.save(); x.translate(ox, oy);
       const f = this.cellFb[i], g = this.ghost[i];
       if (g && !(this.anim && this.anim.cell === i)) { const sc = this.ghostScale(); x.save(); x.translate(54.5 * (1 - sc), 54.5 * (1 - sc)); x.scale(sc, sc); this.tplAll(g, css('--ghost'), true); x.restore(); }
-      if (f && (f.showTpl || (f.hl && f.hl.length))) {
-        const t = tpl(f.ch), hl = f.hl || [];
-        if (t) { for (let s = 0; s < t.d.length; s++) this.tplStroke(f.ch, s, hl.includes(s) ? css('--tip') : css('--ghost'), hl.includes(s) ? 6 : 5);
-          for (let s = 0; s < t.d.length; s++) if (f.showTpl || hl.includes(s)) this.num(f.ch, s, hl.includes(s) ? css('--tip') : css('--accent')); }
-      }
+      // carattere sbagliato: modello grigio sotto per riscriverlo; le correzioni non coprono più il tratto (vanno nei riquadri accanto, fix.js)
+      if (f && f.showTpl && f.state === 'bad' && tpl(f.ch)) { this.tplAll(f.ch, css('--ghost'), false); for (let s = 0; s < tpl(f.ch).d.length; s++) this.num(f.ch, s, css('--accent')); }
       x.restore();
     }
     for (const s of this.strokes) { const f = this.cellFb[this.cellOf(s)]; this.ink(s, f && f.state === 'ok' ? css('--ok') : f && f.state === 'bad' ? css('--bad') : css('--ink')); }

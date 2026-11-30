@@ -3,6 +3,7 @@ import { ROWS, WORDS, KANJI, KCATS, KMAP, WMAP, RO, romaji, kanjiSearch, wordSea
 import { S, device, saveDevice, setRows, setSetting, setKanjiSel, connected, resetAll, saveNow } from './store.js';
 import { tpl, check, hasTpl, loadExtraStrokes, strokesLoaded } from './recog.js';
 import { eraseBtn } from './tool.js';
+import { fixHTML } from './fix.js';
 import { Pad, fitPad } from './pad.js';
 import { speak, stopSpeech } from './speech.js';
 import { t, lang } from './i18n.js';
@@ -172,6 +173,7 @@ function sheet(app) {
     const fb = $('#k-fb');
     pad.cellFb = [r.ok ? { ch, state: 'ok', hl: r.tips && r.tips.length ? r.hl : null } : { ch, state: 'bad', showTpl: true, hl: r.hl }]; pad.draw();
     fb.innerHTML = r.ok ? `<div class="fb ${r.tips.length ? 'tip' : 'ok'}">${esc(t('great'))}${r.tips.length ? ' ' + esc(r.tips[0]) : ''}</div>` : `<div class="fb bad">${esc(r.msg)}</div>`;
+    fb.innerHTML += fixHTML(pad.cellFb, lang());
     if (r.ok) speak(say);
   };
   setTimeout(() => { if (view.name === 'sheet' && view.ch === ch) anim(); }, 250);

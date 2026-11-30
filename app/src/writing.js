@@ -5,6 +5,7 @@ import { ROWS, toHira, toKata } from './data.js';
 import { S, record, pick } from './store.js';
 import { check, hasTpl } from './recog.js';
 import { eraseBtn } from './tool.js';
+import { fixHTML } from './fix.js';
 import { Pad } from './pad.js';
 import { speak, stopSpeech } from './speech.js';
 import { lang } from './i18n.js';
@@ -86,7 +87,7 @@ function renderW(app) {
       <div class="tabs one"><button aria-selected="true">${esc(tw('write'))}</button></div>
       <span class="count"><span class="c-ok">✓ ${W.ok}</span><span class="c-bad">✗ ${W.n - W.ok}</span></span></div>
     <section class="prompt wr-p"><div class="wr-it">${esc(f.it)}</div>${done ? reveal : `<div class="ask">${esc(tw('ask'))}</div>`}</section>
-    <div class="fbslot" id="w-fb">${W.msg ? `<div class="fb ${W.msg.type}">${W.msg.lines.map(esc).join('<br>')}</div>` : ''}</div>
+    <div class="fbslot" id="w-fb">${W.msg ? `<div class="fb ${W.msg.type}">${W.msg.lines.map(esc).join('<br>')}</div>` + fixHTML((W.keep || []).flatMap(k => k.cellFb || []), lang()) : ''}</div>
     <div class="wr-pads">${lines.map((l, i) => `<canvas class="pad wr-pad" id="w-pad${i}" aria-label="${esc(tw('line'))} ${i + 1}"></canvas>`).join('')}</div>
     <div class="wr-tools"><div class="wr-sec">${sec}</div>${pri}</div>
   </div>`;

@@ -1,5 +1,6 @@
 // Esercizi: Allenamento (lettere / audio), Vocabolario (scrittura / audio), Kanji (scrivi / simbolo / audio).
 import { eraseBtn } from './tool.js';
+import { fixHTML } from './fix.js';
 import { ROWS, WORDS, KANJI, KMAP, RO, romaji, roNorm, rowOf, homophones, itemOf } from './data.js';
 import { S, device, record, pick, stat, setUi } from './store.js';
 import { check, hasTpl, loadExtraStrokes, needStrokes, canWrite } from './recog.js';
@@ -129,7 +130,7 @@ export function renderExercise(app) {
   else app.innerHTML = head + `<div class="quiz ${it.pad ? '' : 'nopad'}${train ? ' train' : ''}">
     <div class="side">${prompt || `<section class="prompt">${big}${ask}${inputs}${reveal}
       ${!done && it.listen && !it.audio ? `<div class="row">${listenBtn}</div>` : ''}${Q.fallback && Q.kind === 'vocab' ? `<div class="muted small">${esc(t('fewWords'))}</div>` : ''}</section>`}
-    <div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` : ''}</div></div>
+    <div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` + fixHTML(Q.cellFb, lang()) : ''}</div></div>
     ${it.pad ? `<div class="padwrap" id="x-padwrap"><canvas class="pad" id="x-pad" aria-label="Foglio"></canvas>
       <div class="tools">${tsec ? `<div class="tsec">${tsec}</div>` : ''}${pri}</div></div>`
       : `<div class="tools solo">${actions}</div>`}
@@ -186,7 +187,7 @@ function kanjiView(it, done, actions) {
   if (Q.mode === 'kwrite') prompt = `<section class="kp"><div class="khead"><div class="kmw"><div class="kmean">${esc(it.show)}</div><div class="kask">${esc(t([...it.target].length > 1 ? 'writeWord' : 'writeKanji'))}</div></div>${say}</div>${reveal}</section>`;
   else if (Q.mode === 'ksym') prompt = `<section class="kp kbig"><div class="bigk${[...it.showKanji].length > 1 ? ' wk' : ''}" style="--n:${[...it.showKanji].length}">${esc(it.showKanji)}</div><div class="krow">${inp}${say}</div>${reveal}</section>`;
   else prompt = `<section class="kp"><div class="krow"><button class="btn primary klisten" id="x-play" aria-label="${esc(t('play'))}">${IC.play}<span>${esc(t(Q.played ? 'replay' : 'play'))}</span></button>${inp}</div>${reveal}</section>`;
-  const fb = `<div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` : ''}</div>`;
+  const fb = `<div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` + fixHTML(Q.cellFb, lang()) : ''}</div>`;
   const tools = it.pad && !done && Q.phase !== 'bad' ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button>${eraseBtn(esc(t('eraser')))}<button class="icon-btn" id="x-model" aria-label="${esc(t('model'))}">${IC.eye}</button>` : '';
   const bar = `<div class="kbar">${tools}${actions.replace(/<button class="btn" id="x-say">[\s\S]*?<\/button>/, '')}</div>`;
   return kanjiHead() + `<div class="kq ${it.pad ? 'haspad' : 'nopad'}" id="x-kq">
