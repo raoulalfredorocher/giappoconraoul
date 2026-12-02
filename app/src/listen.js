@@ -2,7 +2,7 @@
 // a mano in giapponese (una casella per kana, su più righe) oppure in italiano.
 import FRASI from '../data/frasi.json';
 import { ROWS, toHira } from './data.js';
-import { S, device, record, pick } from './store.js';
+import { S, device, record, deal } from './store.js';
 import { check, hasTpl } from './recog.js';
 import { eraseBtn } from './tool.js';
 import { fixHTML } from './fix.js';
@@ -73,8 +73,7 @@ function nextItem() {
   L.vals = ''; L.phase = 'idle'; L.msg = null; L.cellFb = []; L.recorded = false; L.miss = false; L.played = false; L.keep = false;
   if (!pool.length) { L.f = null; return; }
   const key = f => `full:listen:${f.id}|${L.mode}`;
-  const f = pick(pool, key, L.recent.slice(-Math.min(6, pool.length - 1)));
-  L.recent.push(key(f)); if (L.recent.length > 12) L.recent.shift();
+  const f = deal('listen.' + L.mode, pool, key);
   L.f = f; L.key = key(f);
 }
 

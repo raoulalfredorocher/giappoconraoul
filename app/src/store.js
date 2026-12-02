@@ -1,6 +1,7 @@
 // Stato, salvataggio locale (subito) e sincronizzazione con Firebase (account).
 // Righe scelte e impostazioni hanno ciascuna la propria data di modifica: in caso di conflitto vince la più recente,
 // così una modifica fatta su un dispositivo non viene mai cancellata da uno stato vecchio di un altro.
+import { draw, again as deckAgain, emptyDeck, leitnerWeight } from './deck.js';
 const KEY = 'jca-v1', DEV_KEY = 'jca-device-v1';
 const OLD_KEY = 'hiragana-mano-v1';
 
@@ -12,6 +13,7 @@ function fresh() {
     sel: { hira: { rows: DEFAULT_ROWS.hira.slice(), t: 0 }, kata: { rows: DEFAULT_ROWS.kata.slice(), t: 0 }, kanji: { list: [], t: 0 } },
     ui: { t: 0 },
     stats: {},
+    decks: {},
   };
 }
 function migrate(s) {
@@ -25,6 +27,7 @@ function migrate(s) {
   if (!s.sel.kanji || !Array.isArray(s.sel.kanji.list)) s.sel.kanji = f.sel.kanji;
   s.ui = { ...f.ui, ...(s.ui || {}) };
   s.stats = s.stats || {};
+  s.decks = s.decks && typeof s.decks === 'object' ? s.decks : {};
   return s;
 }
 // Dalla vecchia app "Hiragana a mano": righe sbloccate e impostazioni
@@ -99,6 +102,7 @@ function merge(a, b) { // a = locale, b = remoto
   for (const k of ['hira', 'kata', 'kanji']) if (b.sel && b.sel[k] && (b.sel[k].t || 0) > (m.sel[k].t || 0)) m.sel[k] = { ...b.sel[k] };
   if (b.ui && (b.ui.t || 0) > (m.ui.t || 0)) m.ui = { ...b.ui };
   for (const [k, v] of Object.entries(b.stats || {})) { const l = m.stats[k]; if (!l || (v.n || 0) > (l.n || 0) || ((v.n || 0) === (l.n || 0) && (v.last || 0) > (l.last || 0))) m.stats[k] = v; }
+  for (const [k, v] of Object.entries(b.decks || {})) { const l = m.decks[k]; if (!l || (v.t || 0) > (l.t || 0)) m.decks[k] = v; }
   m.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
   return m;
 }
@@ -152,16 +156,14 @@ export function record(key, ok) {
   s.n++; if (ok) { s.ok++; s.box = Math.min(5, (s.box || 0) + 1); } else s.box = Math.max(0, (s.box || 0) - 2);
   s.last = Date.now(); save(false);
 }
-export function weight(key) {
-  const s = S.stats[key]; let w = s ? (6 - (s.box || 0)) ** 2 : 40;
-  if (s && s.n && s.ok / s.n < 0.7) w += 10;
-  if (s && Date.now() - s.last < 60e3) w *= 0.2;
-  return w;
+// ---- mazzo salvato nell'account: ogni elemento esce prima che qualcuno si ripeta (vedi deck.js) ----
+// id = esercizio (es. "hira.train.letters"); statOf(item) = chiave delle statistiche Leitner
+export function deal(id, arr, keyOf, statOf = keyOf) {
+  if (!arr.length) return null;
+  const deck = S.decks[id] || (S.decks[id] = emptyDeck());
+  const map = new Map(arr.map(x => [keyOf(x), x]));
+  const k = draw(deck, [...map.keys()], key => leitnerWeight(S.stats[statOf(map.get(key))]));
+  save(false);
+  return map.get(k);
 }
-export function pick(arr, keyOf, avoid = []) {
-  const pool = arr.filter(x => !avoid.includes(keyOf(x)));
-  const src = pool.length ? pool : arr; if (!src.length) return null;
-  const ws = src.map(x => weight(keyOf(x))); let t = ws.reduce((a, b) => a + b, 0) * Math.random();
-  for (let i = 0; i < src.length; i++) { t -= ws[i]; if (t <= 0) return src[i]; }
-  return src[src.length - 1];
-}
+export function dealAgain(id, key) { const deck = S.decks[id] || (S.decks[id] = emptyDeck()); deckAgain(deck, key); save(false); }

@@ -2,7 +2,7 @@
 // e Audio (frase italiana -> la dici in giapponese col microfono, riusa Parla di talk.js).
 import FRASI from '../data/frasi.json';
 import { ROWS, toHira, toKata } from './data.js';
-import { S, record, pick } from './store.js';
+import { S, record, deal } from './store.js';
 import { check, hasTpl } from './recog.js';
 import { eraseBtn } from './tool.js';
 import { fixHTML } from './fix.js';
@@ -53,8 +53,7 @@ export function splitLines(words, L) {
 // ---- Scrivi ----
 let W = null;
 function nextW() {
-  const f = pick(FRASI.map(x => ({ key: 'frase:' + x.id, f: x })), p => p.key + '|scrivi', W.recent.slice(-6)).f;
-  W.recent.push('frase:' + f.id + '|scrivi'); if (W.recent.length > 10) W.recent.shift();
+  const f = deal('frase.scrivi', FRASI.map(x => ({ key: 'frase:' + x.id, f: x })), p => p.key, p => p.key + '|scrivi').f;
   Object.assign(W, { f, phase: 'draw', miss: false, recorded: false, msg: null, ghost: false, keep: null });
 }
 export function startWrite(go) {
