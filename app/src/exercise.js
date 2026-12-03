@@ -2,7 +2,7 @@
 import { eraseBtn } from './tool.js';
 import { fixHTML } from './fix.js';
 import { ROWS, WORDS, KANJI, KMAP, RO, romaji, roNorm, rowOf, homophones, itemOf } from './data.js';
-import { S, device, record, pick, stat, setUi } from './store.js';
+import { S, device, record, deal, dealAgain, stat, setUi } from './store.js';
 import { check, hasTpl, loadExtraStrokes, needStrokes, canWrite } from './recog.js';
 import { Pad, fitPad } from './pad.js';
 import { speak, stopSpeech } from './speech.js';
@@ -65,16 +65,16 @@ function nextItem() {
   const pool = poolFor(Q);
   if (!pool.length) { Q.item = null; return; }
   const keyStat = p => p.key + '|' + Q.mode;
-  const p = pick(pool, keyStat, Q.recent.slice(-Math.min(4, pool.length - 1)));
-  Q.recent.push(keyStat(p)); if (Q.recent.length > 8) Q.recent.shift();
-  Q.item = makeItem(Q, p); Q.statKey = keyStat(p);
+  Q.deck = `${Q.script}.${Q.kind}.${Q.mode}`;
+  const p = deal(Q.deck, pool, x => x.key, keyStat);
+  Q.item = makeItem(Q, p); Q.statKey = keyStat(p); Q.dealKey = p.key;
   Q.phase = 'draw'; Q.order = 1; Q.miss = false; Q.recorded = false; Q.msg = null; Q.cellFb = []; Q.ghost = false; Q.vals = { ro: '', it: '' }; Q.res = null;
 }
 
 export function startExercise(script, kind, go) {
   const modes = MODES[kind];
   const saved = S.ui[`${script}.${kind}`];
-  Q = { script, kind, modes, mode: modes.includes(saved) ? saved : modes[0], recent: [], ok: 0, n: 0, go };
+  Q = { script, kind, modes, mode: modes.includes(saved) ? saved : modes[0], ok: 0, n: 0, go };
   // kanji fuori da "Kanji principali": prima i loro tratti
   if (script === 'kanji' && needStrokes(S.sel.kanji.list)) {
     const q = Q; Q.item = null; Q.loading = true; go('ex');
@@ -117,12 +117,14 @@ export function renderExercise(app) {
   const sndBtn = id => `<button class="sndbtn${id === 'x-play' ? ' lg' : ''}" id="${id}" aria-label="${esc(t(id === 'x-play' && Q.played ? 'replay' : 'play'))}">${IC.sound}</button>`;
   const prompt = !train ? null : it.audio ? `<section class="prompt tp">${sndBtn('x-play')}${inputs}${reveal}</section>`
     : `<section class="prompt tp"><div class="tp-main"><div class="big">${esc(it.show)}</div>${ask}</div>${sndBtn('x-say')}${reveal}</section>`;
-  const actions = done ? `${train ? '' : listenBtn}<button class="btn primary grow" id="x-next">${esc(t('next'))} ${IC.next}</button>`
+  // Riprova dopo la correzione: stesso simbolo/parola, foglio pulito, punteggio già contato una volta sola
+  const againBtn = `<button class="btn" id="x-again">${IC.undo}<span>${esc(t('retry'))}</span></button>`;
+  const actions = done ? `${train ? '' : listenBtn}${againBtn}<button class="btn primary grow" id="x-next">${esc(t('next'))} ${IC.next}</button>`
     : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button><button class="btn primary grow" id="x-retry">${esc(t('retry'))}</button>`
     : `<button class="btn primary grow" id="x-check">${IC.check} ${esc(t('check'))}</button>`;
   // pulsanti: secondari (a sinistra) + principale (a destra); su iPad due metà uguali
   const tsec = (!done ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button>${eraseBtn(esc(t('eraser')))}<button class="btn" id="x-model">${IC.eye}<span class="hide-phone">${esc(t('model'))}</span></button>` : '')
-    + (done ? (train ? '' : listenBtn) : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button>` : '');
+    + (done ? (train ? '' : listenBtn) + againBtn : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button>` : '');
   const pri = done ? `<button class="btn primary grow" id="x-next">${esc(t('next'))} ${IC.next}</button>`
     : Q.phase === 'bad' ? `<button class="btn primary grow" id="x-retry">${esc(t('retry'))}</button>`
     : `<button class="btn primary grow" id="x-check">${IC.check} ${esc(t('check'))}</button>`;
@@ -156,6 +158,7 @@ export function renderExercise(app) {
   const say = $('#x-say'); if (say) say.onclick = () => speak(it.say, 1);
   const bc = $('#x-check'); if (bc) bc.onclick = doCheck;
   const bn = $('#x-next'); if (bn) bn.onclick = () => { stopSpeech(); Q.played = false; nextItem(); renderExercise(app); };
+  const ag = $('#x-again'); if (ag) ag.onclick = () => { stopSpeech(); Q.phase = 'draw'; Q.msg = null; Q.cellFb = []; Q.ghost = false; Q.miss = false; Q.order = 1; Q.vals = { ro: '', it: '' }; Q.keepStrokes = false; if (pad) pad.clear(); renderExercise(app); };
   const bs = $('#x-skip'); if (bs) bs.onclick = () => { finish(false); renderExercise(app); };
   const br = $('#x-retry'); if (br) br.onclick = () => { Q.phase = 'draw'; Q.msg = null; if (pad) { pad.clearBad(); Q.cellFb = pad.cellFb.slice(); Q.keepStrokes = true; } renderExercise(app); };
   const cl = $('#x-clear'); if (cl) cl.onclick = () => { if (pad.free) { pad.clear(); Q.cellFb = []; return; } pad.strokes = pad.strokes.filter(s => { const f = Q.cellFb[pad.cellOf(s)]; return f && f.state === 'ok'; }); pad.draw();  };
@@ -328,7 +331,7 @@ function doCheck() {
     finish(!Q.miss);
   } else {
     Q.miss = true;
-    if (!Q.recorded) { record(Q.statKey, false); Q.recorded = true; Q.n++; }
+    if (!Q.recorded) { record(Q.statKey, false); Q.recorded = true; Q.n++; dealAgain(Q.deck, Q.dealKey); }
     Q.msg = { type: 'bad', lines }; Q.phase = 'bad';
   }
   Q.keepStrokes = true;

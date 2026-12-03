@@ -3,7 +3,7 @@
 //       app/data/ordine.json ({w: blocchi in ordine giusto, r, it, y, alt: altri ordini corretti})
 import CL from '../data/completamento.json';
 import OR from '../data/ordine.json';
-import { S, record, pick } from './store.js';
+import { S, record, deal } from './store.js';
 import { romaji } from './data.js';
 import { speak } from './speech.js';
 import { lang } from './i18n.js';
@@ -31,8 +31,7 @@ function bar(title) {
 }
 function nextFrom(data, kind) {
   const pool = data.map((d, i) => ({ d, key: `st:${kind}:${d.w.join('')}` }));
-  const p = pick(pool, x => x.key, Q.recent);
-  Q.recent.push(p.key); if (Q.recent.length > Math.min(8, pool.length - 1)) Q.recent.shift();
+  const p = deal('st.' + kind, pool, x => x.key);
   return p;
 }
 function start(kind, go) {

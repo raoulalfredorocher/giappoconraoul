@@ -1,7 +1,7 @@
 // Parla: l'app mostra un kana, una parola o un kanji; si legge a voce premendo il microfono.
 // Microfono: modulo unico voice-in.js (su iPhone/iPad riconoscimento sul dispositivo, su Chrome Web Speech).
 import { ROWS, WORDS, KANJI, KALL, KMAP, WALL, itemOf, romaji, rowOf } from './data.js';
-import { S, record, pick, setUi } from './store.js';
+import { S, record, deal, dealAgain, setUi } from './store.js';
 import { speak, stopSpeech } from './speech.js';
 import { listen, micEnter, micLeave, cancelListen, micOk } from './voice-in.js';
 import { lang } from './i18n.js';
@@ -43,11 +43,11 @@ function pool() {
 function next() {
   const p = pool();
   const suf = T.suf || '|talk';
-  T.item = p.length ? pick(p, x => x.key + suf, T.recent.slice(-Math.min(4, p.length - 1))) : null;
-  if (T.item) { T.recent.push(T.item.key + suf); if (T.recent.length > 8) T.recent.shift(); }
+  T.deck = 'talk.' + T.script + '.' + (T.mode || '') + suf;
+  T.item = p.length ? deal(T.deck, p, x => x.key, x => x.key + suf) : null;
   T.state = 'idle'; T.heard = ''; T.tries = 0; T.recorded = false; T.reveal = false; T.msg = '';
 }
-function score(ok) { if (T.recorded || !T.item) return; T.recorded = true; T.n++; if (ok) T.ok++; record(T.item.key + (T.suf || '|talk'), ok); }
+function score(ok) { if (T.recorded || !T.item) return; T.recorded = true; T.n++; if (ok) T.ok++; record(T.item.key + (T.suf || '|talk'), ok); if (!ok) dealAgain(T.deck, T.item.key); }
 
 // opts (Giapponese completo): { items: [{ key, show, reads, forms?, ro, it?, ja?, say }], title, back: [view, args], statSuffix, sentence }
 export function startTalk(script, go, opts) {

@@ -3,7 +3,7 @@
 // 2) Leggi: si legge la frase ad alta voce col microfono (ja-JP, confronto tollerante).
 import FR from '../data/frasi.json';
 import { romaji, roNorm, toHira } from './data.js';
-import { S, record, pick, setUi } from './store.js';
+import { S, record, deal, setUi } from './store.js';
 import { speak, stopSpeech } from './speech.js';
 import { lang } from './i18n.js';
 import { $, $$, esc, IC, toast } from './ui.js';
@@ -77,8 +77,7 @@ export function saidOk(f, alts, final) {
 let R = null, advT = null;
 function next() {
   const p = FRASI, k = f => `frase:${f.id}|${R.mode}`;
-  R.item = p.length ? pick(p, k, R.recent.slice(-Math.min(6, p.length - 1))) : null;
-  if (R.item) { R.recent.push(k(R.item)); if (R.recent.length > 12) R.recent.shift(); }
+  R.item = p.length ? deal('frase.' + R.mode, p, k) : null;
   R.phase = 'ask'; R.val = ''; R.kana = false; R.recorded = false; R.state = 'idle'; R.heard = ''; R.tries = 0; R.reveal = false; R.msg = '';
 }
 function score(ok) { if (R.recorded || !R.item) return; R.recorded = true; R.n++; if (ok) R.ok++; record(`frase:${R.item.id}|${R.mode}`, ok); }
