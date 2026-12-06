@@ -237,6 +237,14 @@ canvas.pad{display:block;background:var(--surface);border:1px solid var(--line);
   .quiz.sym .prompt .big{font-size:clamp(3.5rem,calc(var(--S) * .22),8rem)}
   .quiz.sym.stack{grid-template-columns:var(--S);grid-template-rows:auto;grid-template-areas:"side" "pad" "tools"}
 }
+/* Kanji su iPad/PC: stessa schermata simmetrica dei kana; Simbolo (senza foglio) in una colonna centrata */
+@media (min-width:700px){
+  .quiz.sym .bigk{font-size:min(calc(var(--S) * .42),calc(var(--S) * .78 / var(--n,1)));white-space:nowrap;line-height:1}
+  .quiz.sym.nopad{grid-template-columns:var(--S);grid-template-rows:auto;grid-template-areas:"side" "pad";max-width:none;margin:0}
+  .quiz.sym.nopad>.tools.solo{display:flex;gap:16px}
+  .quiz.sym.nopad>.tools.solo>*{flex:1;min-height:54px;max-width:none;font-size:1.05rem}
+  .quiz.sym.kz .prompt .row{justify-content:center}
+}
 
 /* allenamento kanji: tutto lo schermo, linguette sempre intere */
 .exbar.kj{grid-template-columns:44px minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
@@ -268,6 +276,7 @@ canvas.pad{display:block;background:var(--surface);border:1px solid var(--line);
 .kbar{display:flex;gap:8px;flex:none}
 .kbar .btn.grow{flex:1;max-width:none;min-height:52px;font-size:1.05rem}
 .kbar .icon-btn{width:52px;height:52px}
+@media (max-width:440px){.kbar{gap:6px}.kbar .icon-btn{width:46px;flex:none}.kbar .btn.grow{min-width:0;padding:0 12px}}
 .kbar>.btn:not(.grow){min-height:52px}
 .kq .fb{padding:9px 12px;font-size:.95rem}
 @media (max-height:700px){.kp{padding:10px 12px;gap:8px}.kq .bigk{font-size:clamp(5rem,30vw,9rem)}}
@@ -413,7 +422,7 @@ if(cfg&&cfg.apiKey){
   }catch(e){console.warn('Firebase non raggiungibile: si lavora sul dispositivo',e);}
 }
 </script>
-<script src="app.js?v=154d2214"></script>
+<script src="app.js?v=f59d543a"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>
