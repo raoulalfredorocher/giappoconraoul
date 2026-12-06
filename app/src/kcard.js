@@ -39,7 +39,7 @@ const loadParts = () => partsP || (partsP = fetch('data/kanji-parts.json').then(
 
 // token di una frase: [superficie, lettura, significato?]
 export function tokensOf(f) {
-  if (Array.isArray(f.t) && f.t.length) return f.t.map(x => [String(x[0]), String(x[1] || ''), x[2] ? String(x[2]) : '']);
+  if (Array.isArray(f.t) && f.t.length && f.t.map(x => x[0]).join('') === String(f.ja).replace(/\s+/g, '')) return f.t.map(x => [String(x[0]), String(x[1] || ''), x[2] ? String(x[2]) : '']);
   if (Array.isArray(f.wj) && f.wj.length && f.wj.join('') === f.ja) return f.wj.map((s, i) => [s, (f.w || [])[i] || '', '']);
   // senza segmentazione: corse di kanji (con l'eventuale coda in hiragana) come una parola
   const out = []; const re = /([㐀-鿿々]+[ぁ-ゖ]*)|([^㐀-鿿々]+)/gu; let m;
@@ -47,8 +47,14 @@ export function tokensOf(f) {
   return out;
 }
 // HTML della frase con le parole con kanji toccabili
+// gli spazi della frase (hiragana/katakana divisi a parole) restano
 export function tokensHTML(f) {
-  return tokensOf(f).map((t, i) => (hasHan(t[0]) ? `<button class="kw" data-kw="${i}" lang="ja">${esc(t[0])}</button>` : `<span>${esc(t[0])}</span>`)).join('');
+  const ja = [...String(f.ja)]; let j = 0;
+  return tokensOf(f).map((t, i) => {
+    let sp = ''; while (j < ja.length && /\s/.test(ja[j])) { sp += ' '; j++; }
+    j += [...t[0]].length;
+    return sp + (hasHan(t[0]) ? `<button class="kw" data-kw="${i}" lang="ja">${esc(t[0])}</button>` : `<span>${esc(t[0])}</span>`);
+  }).join('') + (j < ja.length ? esc(ja.slice(j).join('')) : '');
 }
 export function wireTokens(root, f, onOpen) {
   const tk = tokensOf(f);

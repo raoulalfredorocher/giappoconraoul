@@ -63,6 +63,37 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await pg.click('[data-rm="say"]'); await pg.waitForSelector('#r-mic');
     ok(true, 'Leggi: ' + ((await pg.$$('.kw')).length) + ' parole toccabili');
     await pg.click('#r-back');
+    // frasi semplici per alfabeto (app/data/lettura.json) + PDF
+    const data = await pg.evaluate(async () => (await (await fetch('app/data/lettura.json')).json()));
+    for (const set of ['hira', 'kata', 'mix']) {
+      await pg.waitForSelector('#fi-read-' + set); await pg.click('#fi-read-' + set);
+      await pg.waitForSelector('.rd-ja');
+      if ((await pg.$$('[data-rm="it"][aria-selected="false"]')).length) await pg.click('[data-rm="it"]');
+      await pg.waitForSelector('#r-in');
+      const ja = (await pg.textContent('.rd-ja')).trim();
+      const fr = data.find(x => x.ja === ja);
+      ok(fr && fr.s === set, `${set}: ${ja}`);
+      await pg.waitForSelector('#r-pdf', { timeout: 3000 }).catch(() => {});
+      const href = await pg.getAttribute('#r-pdf', 'href').catch(() => null);
+      ok(href && href.includes('lettura-'), `${set}: PDF ${href}`);
+      if (set === 'mix') {
+        let n = 0; while (!(await pg.$('.kw')) && n++ < 30) { await pg.fill('#r-in', 'x'); await pg.click('#r-check'); await pg.click('#r-next'); }
+        const tx = (await pg.textContent('.rd-ja')).trim(); const fx = data.find(x => x.ja === tx);
+        await pg.click('.kw'); await pg.waitForSelector('.kc-ov');
+        const it = await pg.$eval('.kc-ov', e => e.textContent);
+        const tok = fx.t.find(x => /[一-龯]/.test(x[0]));
+        ok(tok && it.includes(tok[2] || '§'), `mix: ${tok && tok[0]} → ${tok && tok[2]}`);
+        await sleep(500); await pg.screenshot({ path: `${SHOTS}/kc-${name}-mix-card.png` });
+        await pg.click('#kc-x');
+      } else {
+        await pg.fill('#r-in', fr.it.replace(/ *\(.*\)/, '')); await pg.click('#r-check');
+        ok(await pg.$('.fb.ok'), `${set}: giusta "${fr.it}"`);
+      }
+      await pg.screenshot({ path: `${SHOTS}/kc-${name}-${set}.png` });
+      const ov = await pg.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+      ok(ov <= 1, `${set}: senza scorrere (${ov}px)`);
+      await pg.click('#r-back');
+    }
     ok(!errs.length, 'nessun errore JS ' + errs.join(' | '));
     await ctx.close();
   }
