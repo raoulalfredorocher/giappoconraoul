@@ -57,7 +57,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     ok(await pg.$('#r-mic:not(.ok)'), 'avanza da solo');
     const ov = await pg.evaluate(() => document.documentElement.scrollHeight - innerHeight);
     ok(ov <= 1, `senza scorrere (${ov}px)`);
-    await pg.click('#r-back'); await pg.waitForSelector('#fi-read-say');
+    await pg.click('#r-back'); await pg.waitForSelector('#fi-read-hira');
     ok(true, 'indietro alla categoria');
     ok(!errs.length, 'nessun errore JS ' + errs.join(' | '));
     await ctx.close();

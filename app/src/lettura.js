@@ -9,21 +9,35 @@ import { lang } from './i18n.js';
 import { $, $$, esc, IC, toast } from './ui.js';
 import { hear, micEnter, micLeave, micOk, IOS, STANDALONE } from './micro.js';
 import { tt } from './talk.js';
+import { tokensHTML, wireTokens, closeCard } from './kcard.js';
 
 // ---- frasi (corpus condiviso app/data/frasi.json) ----
 const pickF = (o, ...ks) => { for (const k of ks) if (o[k] != null && o[k] !== '') return o[k]; return ''; };
-const RAW = Array.isArray(FR) ? FR : FR.frasi || FR.items || FR.sentences || [];
-export const FRASI = RAW.map((f, i) => {
+function norm(f, i) {
   const ja = String(pickF(f, 'giapponese', 'ja', 'jp')).trim();
   const kana = String(pickF(f, 'kana', 'lettura', 'hiragana', 'yomi')).trim();
   const ro = String(pickF(f, 'romaji', 'ro')).trim();
   let it = pickF(f, 'italiano', 'it');
   const alt = [].concat(pickF(f, 'alt', 'alternative', 'altri') || []);
-  const its = [].concat(it).concat(alt).map(String).filter(Boolean);
-  const w = Array.isArray(f.w) ? f.w : [], wj = Array.isArray(f.wj) ? f.wj : [];
+  const its0 = [].concat(it).concat(alt).map(String).filter(Boolean);
+  // "Ciao. (Buongiorno.)": valgono entrambe
+  const its = [...new Set(its0.flatMap(x => [x, ...(/\(.+\)/.test(x) ? [x.replace(/\s*\([^)]*\)/g, ''), ...[...x.matchAll(/\(([^)]+)\)/g)].map(m => m[1])] : [])]).map(x => x.trim()).filter(Boolean))];
+  const t = Array.isArray(f.t) ? f.t : null;
+  const w = t ? t.map(x => x[1]) : Array.isArray(f.w) ? f.w : [], wj = t ? t.map(x => x[0]) : Array.isArray(f.wj) ? f.wj : [];
   const swap = wj.map((x, j) => [String(x), String(w[j] || '')]).filter(([a, b]) => a && b && a !== b && /\p{Script=Han}/u.test(a)).sort((a, b) => b[0].length - a[0].length);
-  return { id: String(pickF(f, 'id') || i), ja, kana, ro: ro || (kana ? romaji(kana) : ''), it: its[0] || '', its, swap };
-}).filter(f => f.ja && f.it);
+  return { id: String(pickF(f, 'id') || i), ja, kana, ro: ro || (kana ? romaji(kana) : ''), it: its[0] || '', its, swap, t, w: f.w, wj: f.wj, lv: f.lv || 0 };
+}
+const RAW = Array.isArray(FR) ? FR : FR.frasi || FR.items || FR.sentences || [];
+export const FRASI = RAW.map(norm).filter(f => f.ja && f.it);
+// frasi semplici per alfabeto (app/data/lettura.json): caricate la prima volta
+export const SETS = { kanji: FRASI, hira: null, kata: null, mix: null };
+export const PDFS = { hira: 'pdf/lettura-hiragana.pdf', kata: 'pdf/lettura-katakana.pdf', mix: 'pdf/lettura-miste.pdf' };
+let setsP = null;
+const loadSets = () => setsP || (setsP = fetch('app/data/lettura.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(j => { for (const k of ['hira', 'kata', 'mix']) SETS[k] = j.filter(x => x.s === k).map(norm).filter(f => f.ja && f.it); return true; })
+  .catch(() => { setsP = null; return false; }));
+const pdfOk = {};
+const checkPdf = k => { if (pdfOk[k] != null || !PDFS[k]) return; pdfOk[k] = false; fetch(PDFS[k], { method: 'HEAD', cache: 'no-cache' }).then(r => { pdfOk[k] = r.ok && /pdf/i.test(r.headers.get('content-type') || ''); if (pdfOk[k] && R && R.set === k && R.app) draw(R.app); }).catch(() => {}); };
 
 const TX = {
   it: { read: 'Lettura', cap: 'Capisci', say: 'Leggi', ph: 'In italiano…', check: 'Controlla', next: 'Avanti', ok: 'Giusto!', bad: 'Non proprio.',
@@ -76,18 +90,19 @@ export function saidOk(f, alts, final) {
 // ---- stato ----
 let R = null, advT = null;
 function next() {
-  const p = FRASI, k = f => `frase:${f.id}|${R.mode}`;
-  R.item = p.length ? deal('frase.' + R.mode, p, k) : null;
+  const p = SETS[R.set] || [], k = f => `frase:${f.id}|${R.mode}`;
+  R.item = p.length ? deal('frase.' + (R.set === 'kanji' ? '' : R.set + '.') + R.mode, p, k) : null;
   R.phase = 'ask'; R.val = ''; R.kana = false; R.recorded = false; R.state = 'idle'; R.heard = ''; R.tries = 0; R.reveal = false; R.msg = '';
 }
 function score(ok) { if (R.recorded || !R.item) return; R.recorded = true; R.n++; if (ok) R.ok++; record(`frase:${R.item.id}|${R.mode}`, ok); }
 
-export function startRead(go, mode) {
-  R = { go, mode: mode || (S.ui['full.read'] === 'say' ? 'say' : 'it'), recent: [], ok: 0, n: 0 };
-  next();
+export function startRead(go, mode, set = 'kanji') {
+  R = { go, set, mode: mode || (S.ui['full.read'] === 'say' ? 'say' : 'it'), recent: [], ok: 0, n: 0 };
+  checkPdf(set);
+  if (SETS[set]) next(); else { R.wait = true; const me = R; loadSets().then(ok => { if (R !== me) return; R.wait = false; if (!ok) SETS[set] = []; next(); if (R.app) draw(R.app); }); }
   go('fx', { render: app => renderRead(app), leave: leaveRead, rd: true });
 }
-export function leaveRead() { micLeave(); clearTimeout(advT); R = null; }
+export function leaveRead() { micLeave(); clearTimeout(advT); closeCard(); R = null; }
 
 let viewName = () => 'fx';
 export function renderRead(app) {
@@ -97,22 +112,23 @@ export function renderRead(app) {
 }
 
 function draw(app) {
-  injectCss();
+  injectCss(); R.app = app;
   const f = R.item, say = R.mode === 'say';
   const head = `<div class="exbar rdbar"><button class="icon-btn" id="r-back" aria-label="back">${IC.back}</button>
     <div class="tabs" role="tablist">${['it', 'say'].map(m => `<button role="tab" data-rm="${m}" aria-selected="${R.mode === m}">${esc(lt(m === 'it' ? 'cap' : 'say'))}</button>`).join('')}</div>
     <span class="count"><span class="c-ok">✓ ${R.ok}</span><span class="c-bad">✗ ${R.n - R.ok}</span></span></div>`;
-  if (!f) { app.innerHTML = head; wire(app); return; }
+  if (!f) { app.innerHTML = head + (R.wait ? '<p class="muted center" style="margin-top:12vh">…</p>' : ''); wire(app); return; }
   const done = say ? R.state === 'ok' || R.reveal : R.phase !== 'ask';
   const showKana = R.kana || done;
-  const len = [...f.ja].length, size = len <= 8 ? 's1' : len <= 14 ? 's2' : 's3';
+  const len = [...f.ja.replace(/\s+/g, '')].length, size = len <= 8 ? 's1' : len <= 14 ? 's2' : 's3';
   const card = `<div class="rd-card ${say ? (R.state === 'ok' ? 'ok' : '') : R.phase}">
-      <div class="rd-ja ${size}" lang="ja">${esc(f.ja)}</div>
-      <div class="rd-kana" lang="ja">${showKana && f.kana && f.kana !== f.ja ? esc(f.kana) : '&nbsp;'}</div>
+      <div class="rd-ja ${size}" lang="ja">${tokensHTML(f)}</div>
+      <div class="rd-kana" lang="ja">${showKana && f.kana && f.kana !== f.ja.replace(/\s+/g, '') ? esc(f.kana) : '&nbsp;'}</div>
       <div class="rd-ro">${showKana && f.ro ? esc(f.ro) : '&nbsp;'}</div>
       <div class="rd-it">${done ? esc(f.it) : '&nbsp;'}</div></div>`;
   const tools = `<div class="rd-tools"><button class="btn" id="r-say">${IC.sound}${esc(lt('listen'))}</button>`
     + `<button class="btn" id="r-kana" aria-pressed="${showKana}" ${done ? 'disabled' : ''}>${KANA}</button>`
+    + (pdfOk[R.set] ? `<a class="btn" id="r-pdf" href="${PDFS[R.set]}" target="_blank" rel="noopener" aria-label="PDF">${IC.doc}</a>` : '')
     + (say ? `<button class="btn" id="r-skip">${esc(lt('skip'))} ${IC.next}</button>` : '') + '</div>';
   let side;
   if (!say) {
@@ -189,8 +205,10 @@ if (typeof window !== 'undefined') addEventListener('resize', () => { if (R && !
 
 function wire(app) {
   $('#r-back').onclick = () => { const g = R.go; if (R.n) toast(`${R.ok}/${R.n} ✓`); leaveRead(); g('fullCat', { cat: 'read' }); };
+  const pdf = $('#r-pdf'); if (pdf) pdf.onclick = e => e.stopPropagation();
   $$('[data-rm]').forEach(b => (b.onclick = () => { if (b.dataset.rm === R.mode) return; micLeave(); stopSpeech(); R.mode = b.dataset.rm; setUi('full.read', R.mode); next(); if (R.mode === 'say') micEnter(); draw(app); }));
   if (!R.item) return;
+  wireTokens(app, R.item, () => { clearTimeout(advT); if (R.mode === 'say' && (R.state === 'listen' || R.state === 'prep')) { micLeave(); R.state = 'idle'; draw(app); } });
   const say = $('#r-say'); if (say) say.onclick = () => { if (R.mode === 'say') { micLeave(); if (R.state === 'listen' || R.state === 'prep') R.state = 'idle'; R.reveal = true; draw(app); } speak(R.item.ja); };
   const kn = $('#r-kana'); if (kn) kn.onclick = () => { R.kana = !R.kana; draw(app); };
   const sk = $('#r-skip'); if (sk) sk.onclick = () => { micLeave(); stopSpeech(); if (R.state !== 'ok' && R.tries) score(false); next(); draw(app); };
@@ -224,7 +242,7 @@ function injectCss() {
 .rd-side .fb{width:100%;text-align:center}
 .rd-act,.rd-tools{display:flex;gap:10px;width:100%}
 .rd-act .btn{flex:1;min-height:54px;font-size:1.05rem}
-.rd-tools .btn{flex:1}.rd-tools #r-kana{flex:0 0 64px}
+.rd-tools .btn{flex:1}.rd-tools #r-kana,.rd-tools #r-pdf{flex:0 0 64px;color:inherit;text-decoration:none}
 .rd-a{font-family:var(--f-kana);font-size:1.35rem;line-height:1}
 #r-kana[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .rd-tools .btn[disabled]{opacity:.4}

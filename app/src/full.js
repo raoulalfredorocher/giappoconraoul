@@ -15,8 +15,10 @@ export const FULL = [
     { id: 'lit', k: 'I', it: 'Ascolta e scrivi in italiano', sub: 'Traduzione', start: go => startListen(go, 'it') },
   ] },
   { id: 'read', k: '読', it: 'Lettura', ja: '読む', items: [
-    { id: 'read-it', k: '意', it: 'Capisci', sub: 'Frase giapponese → italiano', start: go => startRead(go, 'it') },
-    { id: 'read-say', k: '音', it: 'Leggi ad alta voce', sub: 'Frase giapponese → microfono', start: go => startRead(go, 'say') },
+    { id: 'read-hira', k: 'あ', it: 'Hiragana', sub: 'Frasi semplici', start: go => startRead(go, null, 'hira') },
+    { id: 'read-kata', k: 'ア', it: 'Katakana', sub: 'Frasi semplici', start: go => startRead(go, null, 'kata') },
+    { id: 'read-mix', k: '混', it: 'Miste', sub: 'Hiragana · katakana · kanji', start: go => startRead(go, null, 'mix') },
+    { id: 'read-it', k: '漢', it: 'Frasi con kanji', sub: 'Tocca un kanji per la scheda', start: go => startRead(go, null, 'kanji') },
   ] },
   STRUCT,
   DIALOGHI,
