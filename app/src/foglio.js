@@ -110,17 +110,30 @@ function renderList(app) {
   for (const m of items) if (!FS.localThumb(m.id) && !(m.id in L.thumbs)) { L.thumbs[m.id] = ''; FS.remoteThumb(m.id).then(t => { if (t && L) { L.thumbs[m.id] = t; rerender(); } }); }
 }
 
+// ---- PDF della Lettura: pagine come sfondo, si scrive sopra (tratti salvati per pagina) ----
+export const PDFDOCS = {
+  hira: { name: 'Hiragana', file: 'pdf/lettura-hiragana.pdf', img: 'pdf/pagine/hiragana-', n: 7 },
+  kata: { name: 'Katakana', file: 'pdf/lettura-katakana.pdf', img: 'pdf/pagine/katakana-', n: 8 },
+  mix: { name: 'Miste', file: 'pdf/lettura-miste.pdf', img: 'pdf/pagine/miste-', n: 9 },
+};
+export function openPdf(go, set, page = 1, back) {
+  const d = PDFDOCS[set]; if (!d) return;
+  const p = Math.min(Math.max(1, page), d.n);
+  openEditor(go, `pdf-${set}-${p}`, { set, page: p, doc: d, bg: `${d.img}${p}.jpg`, back: back || (() => go('fullCat', { cat: 'read' })) });
+}
+
 // ---- foglio ----
 let E = null; // stato del foglio aperto
-export function openEditor(go, id) {
-  E = { go, id, strokes: [], hist: [], redo: [], tool: 'pen', cur: null, active: null, activeType: null, erasing: null, last: null, tap: null, status: '', loaded: false, dirty: false, timer: null };
+export function openEditor(go, id, pdf = null) {
+  E = { go, id, pdf, strokes: [], hist: [], redo: [], tool: 'pen', cur: null, active: null, activeType: null, erasing: null, last: null, tap: null, status: '', loaded: false, dirty: false, timer: null };
   const e0 = E;
+  if (pdf) { const im = new Image(); im.onload = () => { if (E !== e0) return; E.bgImg = im; if (E.c) { redrawBase(); draw(); } }; im.src = pdf.bg; }
   FS.load(id).then(r => { if (E !== e0) return; E.strokes = r.strokes; E.loaded = true; layout(); });
   const onVis = () => { if (document.visibilityState === 'hidden') saveNow(); };
   const onResize = () => { if (E) layout(); };
   E.off = () => { document.removeEventListener('visibilitychange', onVis); removeEventListener('resize', onResize); removeEventListener('pagehide', onVis); };
   document.addEventListener('visibilitychange', onVis); addEventListener('resize', onResize); addEventListener('pagehide', onVis);
-  go('fx', { render: renderEditor, leave: () => { if (!E) return; E.off(); saveNow(); E = null; } });
+  go('fx', { render: renderEditor, leave: () => { if (!e0) return; e0.off(); const cur = E; E = e0; saveNow(); E = cur === e0 ? null : cur; } });
 }
 function renderEditor(app) {
   if (!E) return; style();
@@ -130,10 +143,14 @@ function renderEditor(app) {
       <button class="icon-btn" id="g-back" aria-label="back">${IC.back}</button>
       <div class="fg-tools">${tb('g-pen', ICP.pen, tx('pen'), E.tool === 'pen')}${tb('g-er', ICP.eraser, tx('eraser'), E.tool === 'erase')}<span class="fg-sep"></span>${tb('g-undo', IC.undo, tx('undo'))}${tb('g-redo', ICP.redo, tx('redo'))}</div>
       <span class="fg-st" id="g-st" role="status"></span>
-    </div>
+    </div>${E.pdf ? `<div class="fg-pdfbar"><button class="btn" id="g-prev" ${E.pdf.page <= 1 ? 'disabled' : ''}>‹</button><span class="fg-pg"><b>PDF ${esc(E.pdf.doc.name)}</b> ${E.pdf.page} / ${E.pdf.doc.n}</span><button class="btn" id="g-next" ${E.pdf.page >= E.pdf.doc.n ? 'disabled' : ''}>›</button><a class="btn" id="g-dl" href="${E.pdf.doc.file}" target="_blank" rel="noopener" download>Scarica</a></div>` : ''}
     <div class="fg-wrap" id="g-wrap"><canvas class="fg-page" id="g-cv"></canvas></div>
   </div>`;
-  $('#g-back').onclick = () => { const g = E.go; openSheets(g); };
+  $('#g-back').onclick = () => { if (E.pdf) { E.pdf.back(); return; } const g = E.go; openSheets(g); };
+  if (E.pdf) {
+    const pg = d => { const { go, pdf } = E; openPdf(go, pdf.set, pdf.page + d, pdf.back); };
+    $('#g-prev').onclick = () => pg(-1); $('#g-next').onclick = () => pg(1);
+  }
   $('#g-pen').onclick = () => setTool('pen');
   $('#g-er').onclick = () => setTool('erase');
   $('#g-undo').onclick = undo; $('#g-redo').onclick = redo;
@@ -170,14 +187,16 @@ function layout() {
 }
 function redrawBase() {
   const x = E.base.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, E.base.width, E.base.height);
-  x.setTransform(E.k, 0, 0, E.k, 0, 0); const col = css('--ink'); for (const s of E.strokes) ink(x, s, col, INK);
+  if (E.pdf) { x.fillStyle = '#fff'; x.fillRect(0, 0, E.base.width, E.base.height); if (E.bgImg) x.drawImage(E.bgImg, 0, 0, E.base.width, E.base.height); }
+  x.setTransform(E.k, 0, 0, E.k, 0, 0); const col = inkCol(); for (const s of E.strokes) ink(x, s, col, INK);
 }
-function addBase(s) { const x = E.base.getContext('2d'); x.setTransform(E.k, 0, 0, E.k, 0, 0); ink(x, s, css('--ink'), INK); }
+const inkCol = () => (E && E.pdf ? '#1B3A8C' : css('--ink'));
+function addBase(s) { const x = E.base.getContext('2d'); x.setTransform(E.k, 0, 0, E.k, 0, 0); ink(x, s, inkCol(), INK); }
 function draw() {
   if (!E || !E.ctx) return; const x = E.ctx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, E.c.width, E.c.height);
   x.drawImage(E.base, 0, 0);
   x.setTransform(E.k, 0, 0, E.k, 0, 0);
-  if (E.cur) ink(x, E.cur, css('--ink'), INK);
+  if (E.cur) ink(x, E.cur, inkCol(), INK);
   if (E.erasing && E.last) { x.save(); x.strokeStyle = css('--muted'); x.lineWidth = 1.5; x.beginPath(); x.arc(E.last[0], E.last[1], ER, 0, 7); x.stroke(); x.restore(); }
 }
 function change(prev) { E.hist.push(prev); if (E.hist.length > 300) E.hist.shift(); E.redo = []; tools(); dirty(); }
@@ -187,7 +206,7 @@ function dirty() { E.dirty = true; setStatus('saving'); clearTimeout(E.timer); E
 function saveNow() {
   const e = E; if (!e || !e.dirty || !e.loaded) return; clearTimeout(e.timer); e.dirty = false;
   const strokes = e.strokes;
-  return FS.store(e.id, strokes, thumbOf(strokes)).then(r => { if (E === e && !e.dirty) setStatus(r); });
+  return FS.store(e.id, strokes, e.pdf ? '' : thumbOf(strokes)).then(r => { if (E === e && !e.dirty) setStatus(r); });
 }
 function wire(c) {
   const pt = ev => { const r = c.getBoundingClientRect(); const k = PW / r.width; return [Math.round((ev.clientX - r.left) * k * 2) / 2, Math.round((ev.clientY - r.top) * k * 2) / 2]; };
@@ -279,6 +298,7 @@ function style() {
 .fg-wrap{display:flex;justify-content:center}
 canvas.fg-page{display:block;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 14px rgba(0,0,0,.06);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 canvas.fg-page.erase{cursor:cell}
+.fg-pdfbar{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.fg-pdfbar .btn{min-height:44px;min-width:48px;font-size:1.1rem;text-decoration:none;color:inherit}.fg-pdfbar #g-dl{color:var(--accent);font-weight:700}.fg-pg{min-width:150px;text-align:center}
 canvas.fg-page.scroll{touch-action:pan-y}
 `;
   document.head.appendChild(s);

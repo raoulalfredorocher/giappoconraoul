@@ -96,6 +96,8 @@ svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .choice .t{flex:1;min-width:0}.choice b{display:block;font-size:1.08rem}
 .choice .sub{color:var(--muted);font-size:.88rem}
 .choice svg{color:var(--muted)}
+.pdfrow{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}.pdfbtn{flex:1 1 140px;justify-content:center;font-weight:700;font-size:1.05rem;min-height:52px;text-decoration:none;color:var(--accent);border:2px solid var(--accent)}
+.rdbar .pdfbtn{flex:0 0 auto;min-height:44px;padding:0 18px;margin-left:auto}
 
 /* alfabeto */
 .selbar{margin:-4px 0 4px}
@@ -422,7 +424,7 @@ if(cfg&&cfg.apiKey){
   }catch(e){console.warn('Firebase non raggiungibile: si lavora sul dispositivo',e);}
 }
 </script>
-<script src="app.js?v=f59d543a"></script>
+<script src="app.js?v=2d41e130"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

@@ -7,14 +7,14 @@ import { startListen } from './listen.js';
 import { startRead } from './lettura.js';
 import { STRUCT } from './struct.js';
 import { DIALOGHI } from './dialog.js';
-import { openSheets } from './foglio.js';
+import { openSheets, openPdf } from './foglio.js';
 export const FULL = [
   WRITING,
   { id: 'listen', k: '聞', it: 'Listening', ja: '聞く', items: [
     { id: 'lja', k: 'あ', it: 'Ascolta e scrivi in giapponese', sub: 'A mano', start: go => startListen(go, 'ja') },
     { id: 'lit', k: 'I', it: 'Ascolta e scrivi in italiano', sub: 'Traduzione', start: go => startListen(go, 'it') },
   ] },
-  { id: 'read', k: '読', it: 'Lettura', ja: '読む', items: [
+  { id: 'read', k: '読', it: 'Lettura', ja: '読む', pdfs: [['PDF Hiragana', go => openPdf(go, 'hira')], ['PDF Katakana', go => openPdf(go, 'kata')], ['PDF Miste', go => openPdf(go, 'mix')]], items: [
     { id: 'read-hira', k: 'あ', it: 'Hiragana', sub: 'Frasi semplici', start: go => startRead(go, null, 'hira') },
     { id: 'read-kata', k: 'ア', it: 'Katakana', sub: 'Frasi semplici', start: go => startRead(go, null, 'kata') },
     { id: 'read-mix', k: '混', it: 'Miste', sub: 'Hiragana · katakana · kanji', start: go => startRead(go, null, 'mix') },
