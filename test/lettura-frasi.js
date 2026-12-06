@@ -17,7 +17,9 @@ for (const f of L) {
   if (f.kana !== f.t.map(t => hira(t[1])).join('')) fail(`${f.id} kana`);
   const body = f.ja.replace(/[ 、。]/g, '');
   if (f.s === 'hira' && !/^[ぁ-ゖ]+$/.test(body)) fail(`${f.id} non solo hiragana`);
-  if (f.s === 'kata' && !/^[ァ-ヺー]+$/.test(body.replace(/[のと]/g, ''))) fail(`${f.id} non katakana`);
+  if (f.s === 'kata' && (!/^[ァ-ヺーぁ-ゖ？]+$/.test(body) || !/[ァ-ヺ]/.test(body))) fail(`${f.id} non katakana`);
+  if (!/[。？]$/.test(f.ja)) fail(`${f.id} non è una frase (manca 。)`);
+  if (f.s !== 'mix' && !/(です|ます|ましょう|ました|ください|します|か)。$|。$/.test(f.ja)) fail(`${f.id} frase?`);
   if (f.s === 'mix' && !/\p{Script=Han}/u.test(f.ja)) fail(`${f.id} senza kanji`);
   for (const t of f.t) {
     const han = [...t[0]].filter(c => /\p{Script=Han}/u.test(c));

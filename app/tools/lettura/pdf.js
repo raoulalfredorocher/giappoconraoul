@@ -19,12 +19,13 @@ function html(set) {
   let body = '', n = 0;
   for (const lv of [1, 2, 3]) {
     const xs = items.filter(f => f.lv === lv); if (!xs.length) continue;
-    body += `<h2>${LV[lv]}</h2>`;
+    body += `<h2>${LV[lv]}</h2><table class="${set.s === 'mix' ? '' : 'hk'}"><thead><tr><th class="n"></th><th>Giapponese</th><th>${set.s === 'mix' ? 'Lettura · Romaji' : 'Romaji'}</th><th>Italiano</th></tr></thead><tbody>`;
     for (const f of xs) {
       n++;
-      body += `<div class="it"><div class="n">${n}</div><div><div class="ja" lang="ja">${esc(f.ja)}</div>
-        <div class="sol">${set.s === 'mix' ? `<span lang="ja" class="kana">${esc(f.t.map(t => t[1]).join(''))}</span> · ` : ''}<i>${esc(f.ro)}</i> · ${esc(f.it)}</div></div></div>`;
+      body += `<tr><td class="n">${n}</td><td class="ja" lang="ja">${esc(f.ja)}</td>
+        <td class="ro">${set.s === 'mix' ? `<div lang="ja" class="kana">${esc(f.t.map(t => (/\p{Script=Han}/u.test(t[0]) ? t[1] : t[0])).join(''))}</div>` : ''}${esc(f.ro)}</td><td class="itx">${esc(f.it)}</td></tr>`;
     }
+    body += '</tbody></table>';
   }
   if (vocab.size) {
     body += `<h2 class="pb">Parole con kanji</h2><div class="voc">` + [...vocab.values()].map(t =>
@@ -41,15 +42,20 @@ h1{font-size:20pt;margin:0;font-weight:600} header .jp{font-family:'Klee One';fo
 .how{color:#7a716a;font-size:9pt;margin:6px 0 4px}
 h2{font-size:11.5pt;color:#c0392b;margin:16px 0 6px;font-weight:600;break-after:avoid}
 .pb{break-before:page}
-.it{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #eee7df;break-inside:avoid}
-.n{min-width:22px;color:#a39a92;font-size:9pt;padding-top:8px;text-align:right}
-.ja{font-size:20pt;font-weight:600;line-height:1.35;letter-spacing:.02em}
-.sol{color:#8a817a;font-size:9pt;margin-top:2px} .kana{font-size:10pt}
+.n{width:18px;color:#a39a92;font-size:8.5pt;text-align:right;padding-right:6px}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead{display:table-header-group} th{text-align:left;font-size:8.5pt;color:#7a716a;font-weight:600;border-bottom:1.5px solid #d9cfc5;padding:4px 8px}
+th:nth-child(2){width:47%} th:nth-child(3){width:27%} th:nth-child(4){width:26%} th.n{width:22px}
+td{vertical-align:middle;padding:7px 8px;border-bottom:1px solid #eee7df} tr{break-inside:avoid}
+td+td{border-left:1px solid #eee7df}
+.ja{font-size:15pt;font-weight:600;line-height:1.35} .hk .ja{word-break:keep-all}
+.ro{font-size:9.5pt;font-style:italic;color:#4a433d} .kana{font-style:normal;font-size:10pt;color:#4a433d;margin-bottom:2px}
+.itx{font-size:9.5pt}
 .voc{columns:2;column-gap:24px} .voc div{break-inside:avoid;padding:3px 0;border-bottom:1px solid #f1ebe4}
 .vk{font-size:15pt;font-weight:600} .vr{color:#7a716a;font-size:10.5pt} .vm{font-size:9.5pt}
 </style></head><body>
 <header><h1>${esc(set.title)}</h1><span class="jp">${esc(set.jp)}</span></header>
-<div class="how">Leggi ad alta voce la riga grande, poi controlla sotto in grigio lettura e significato.</div>
+<div class="how">Copri le colonne a destra, leggi ad alta voce la frase giapponese, poi scopri romaji e italiano per controllare.</div>
 ${body}</body></html>`;
 }
 (async () => {
