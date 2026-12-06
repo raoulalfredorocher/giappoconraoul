@@ -309,6 +309,7 @@ function fullCat(app) {
   const c = FULL.find(x => x && x.id === view.cat);
   if (!c) { go('full'); return; }
   app.innerHTML = `<div class="narrow">${top(`<span class="jpt">${esc(c.ja || c.it)}</span>`)}
+    ${c.pdfs ? `<div class="pdfrow">${c.pdfs.map(([l, u]) => `<a class="btn pdfbtn" href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join('')}</div>` : ''}
     <div class="choices">${c.items.map(i => choiceRow('fi-' + i.id, i.k, i.it, i.sub)).join('')}</div></div>`;
   wireBack(['full']);
   c.items.forEach(i => { $('#fi-' + i.id).onclick = () => i.start(go); });

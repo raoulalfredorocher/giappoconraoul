@@ -116,6 +116,7 @@ function draw(app) {
   const f = R.item, say = R.mode === 'say';
   const head = `<div class="exbar rdbar"><button class="icon-btn" id="r-back" aria-label="back">${IC.back}</button>
     <div class="tabs" role="tablist">${['it', 'say'].map(m => `<button role="tab" data-rm="${m}" aria-selected="${R.mode === m}">${esc(lt(m === 'it' ? 'cap' : 'say'))}</button>`).join('')}</div>
+    ${PDFS[R.set] ? `<a class="btn pdfbtn" id="r-pdf" href="${PDFS[R.set]}" target="_blank" rel="noopener">PDF</a>` : ''}
     <span class="count"><span class="c-ok">✓ ${R.ok}</span><span class="c-bad">✗ ${R.n - R.ok}</span></span></div>`;
   if (!f) { app.innerHTML = head + (R.wait ? '<p class="muted center" style="margin-top:12vh">…</p>' : ''); wire(app); return; }
   const done = say ? R.state === 'ok' || R.reveal : R.phase !== 'ask';
@@ -128,7 +129,6 @@ function draw(app) {
       <div class="rd-it">${done ? esc(f.it) : '&nbsp;'}</div></div>`;
   const tools = `<div class="rd-tools"><button class="btn" id="r-say">${IC.sound}${esc(lt('listen'))}</button>`
     + `<button class="btn" id="r-kana" aria-pressed="${showKana}" ${done ? 'disabled' : ''}>${KANA}</button>`
-    + (pdfOk[R.set] ? `<a class="btn" id="r-pdf" href="${PDFS[R.set]}" target="_blank" rel="noopener" aria-label="PDF">${IC.doc}</a>` : '')
     + (say ? `<button class="btn" id="r-skip">${esc(lt('skip'))} ${IC.next}</button>` : '') + '</div>';
   let side;
   if (!say) {
@@ -242,7 +242,7 @@ function injectCss() {
 .rd-side .fb{width:100%;text-align:center}
 .rd-act,.rd-tools{display:flex;gap:10px;width:100%}
 .rd-act .btn{flex:1;min-height:54px;font-size:1.05rem}
-.rd-tools .btn{flex:1}.rd-tools #r-kana,.rd-tools #r-pdf{flex:0 0 64px;color:inherit;text-decoration:none}
+.rd-tools .btn{flex:1}.rd-tools #r-kana{flex:0 0 64px;color:inherit;text-decoration:none}
 .rd-a{font-family:var(--f-kana);font-size:1.35rem;line-height:1}
 #r-kana[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .rd-tools .btn[disabled]{opacity:.4}
