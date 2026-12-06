@@ -9,6 +9,7 @@ import { lang } from './i18n.js';
 import { $, $$, esc, IC, toast } from './ui.js';
 import { hear, micEnter, micLeave, micOk, IOS, STANDALONE } from './micro.js';
 import { tt } from './talk.js';
+import { tokensHTML, wireTokens, closeCard } from './kcard.js';
 
 // ---- frasi (corpus condiviso app/data/frasi.json) ----
 const pickF = (o, ...ks) => { for (const k of ks) if (o[k] != null && o[k] !== '') return o[k]; return ''; };
@@ -87,7 +88,7 @@ export function startRead(go, mode) {
   next();
   go('fx', { render: app => renderRead(app), leave: leaveRead, rd: true });
 }
-export function leaveRead() { micLeave(); clearTimeout(advT); R = null; }
+export function leaveRead() { micLeave(); clearTimeout(advT); closeCard(); R = null; }
 
 let viewName = () => 'fx';
 export function renderRead(app) {
@@ -107,7 +108,7 @@ function draw(app) {
   const showKana = R.kana || done;
   const len = [...f.ja].length, size = len <= 8 ? 's1' : len <= 14 ? 's2' : 's3';
   const card = `<div class="rd-card ${say ? (R.state === 'ok' ? 'ok' : '') : R.phase}">
-      <div class="rd-ja ${size}" lang="ja">${esc(f.ja)}</div>
+      <div class="rd-ja ${size}" lang="ja">${tokensHTML(f)}</div>
       <div class="rd-kana" lang="ja">${showKana && f.kana && f.kana !== f.ja ? esc(f.kana) : '&nbsp;'}</div>
       <div class="rd-ro">${showKana && f.ro ? esc(f.ro) : '&nbsp;'}</div>
       <div class="rd-it">${done ? esc(f.it) : '&nbsp;'}</div></div>`;
@@ -191,6 +192,7 @@ function wire(app) {
   $('#r-back').onclick = () => { const g = R.go; if (R.n) toast(`${R.ok}/${R.n} ✓`); leaveRead(); g('fullCat', { cat: 'read' }); };
   $$('[data-rm]').forEach(b => (b.onclick = () => { if (b.dataset.rm === R.mode) return; micLeave(); stopSpeech(); R.mode = b.dataset.rm; setUi('full.read', R.mode); next(); if (R.mode === 'say') micEnter(); draw(app); }));
   if (!R.item) return;
+  wireTokens(app, R.item, () => { clearTimeout(advT); if (R.mode === 'say' && (R.state === 'listen' || R.state === 'prep')) { micLeave(); R.state = 'idle'; draw(app); } });
   const say = $('#r-say'); if (say) say.onclick = () => { if (R.mode === 'say') { micLeave(); if (R.state === 'listen' || R.state === 'prep') R.state = 'idle'; R.reveal = true; draw(app); } speak(R.item.ja); };
   const kn = $('#r-kana'); if (kn) kn.onclick = () => { R.kana = !R.kana; draw(app); };
   const sk = $('#r-skip'); if (sk) sk.onclick = () => { micLeave(); stopSpeech(); if (R.state !== 'ok' && R.tries) score(false); next(); draw(app); };
