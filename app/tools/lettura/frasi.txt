@@ -1,157 +1,184 @@
 # Formato: livello | frase (token separati da /, spazio = stacco tra parole nella frase) | italiano
 # Token con kanji: superficie=lettura=significato (lettura in hiragana, significato in forma base)
+# "### Titolo|titolo giapponese" apre un esercizio a tema (come il quaderno di esempio di Raoul)
 ## hira
-1|あめ/が ふって います/。|Sta piovendo.
-1|ほん/を よみます/。|Leggo un libro.
-1|ねこ/が ねて います/。|Il gatto sta dormendo.
-1|これ/は えんぴつ/です/。|Questa è una matita.
+### Presentarsi e salutare|じこしょうかい と あいさつ
+1|わたし/は がくせい/です/。|Io sono uno studente.
+2|ともだち/と はなします/。|Parlo con un amico.
+3|わたし/は にく/を たべません/。|Io non mangio carne.
 1|また あした あいましょう/。|Ci vediamo domani.
+### Animali e natura|どうぶつ と しぜん
 1|いぬ/が います/。|C'è un cane.
+1|ねこ/が ねて います/。|Il gatto sta dormendo.
 1|ねこ/が すき/です/。|Mi piacciono i gatti.
-1|これ/は ほん/です/。|Questo è un libro.
-1|あれ/は やま/です/。|Quella è una montagna.
-1|みず/を ください/。|Acqua, per favore.
-1|おいしい/です/。|È buono.
 1|そら/が あおい/です/。|Il cielo è azzurro.
 1|はな/が きれい/です/。|I fiori sono belli.
-1|わたし/は がくせい/です/。|Io sono uno studente.
-1|いま なんじ/です/か/。|Che ore sono adesso?
-1|ここ/は どこ/です/か/。|Dove siamo?
+1|あれ/は やま/です/。|Quella è una montagna.
+### Tempo e stagioni|てんき と きせつ
+1|あめ/が ふって います/。|Sta piovendo.
 1|さむい/です/ね/。|Fa freddo, vero?
+2|きょう/は いい てんき/です/ね/。|Oggi è bel tempo, vero?
+3|はる/に なる/と/、 さくら/が さきます/。|Quando arriva la primavera, fioriscono i ciliegi.
+3|よる/は しずか/で/、 ほし/が よく みえます/。|Di notte è tranquillo e si vedono bene le stelle.
+### Cibo e bevande|たべもの と のみもの
+1|みず/を ください/。|Acqua, per favore.
+1|おいしい/です/。|È buono.
 2|あさごはん/を たべます/。|Faccio colazione.
 2|まいにち みず/を のみます/。|Bevo acqua ogni giorno.
-2|あした/は やすみ/です/。|Domani è giorno di riposo.
-2|えき/は どこ/です/か/。|Dov'è la stazione?
 2|この りんご/は あかい/です/。|Questa mela è rossa.
-2|ともだち/と はなします/。|Parlo con un amico.
-2|やま/に いきたい/です/。|Voglio andare in montagna.
-2|うみ/は とても きれい/です/。|Il mare è molto bello.
+2|おちゃ/を のみません/か/。|Beviamo un tè?
+2|やさい/が すき/です/。|Mi piacciono le verdure.
+### Oggetti e acquisti|かいもの
+1|これ/は えんぴつ/です/。|Questa è una matita.
+1|これ/は ほん/です/。|Questo è un libro.
+2|これ/は いくら/です/か/。|Quanto costa questo?
+3|この みせ/の やさい/は しんせん/です/。|Le verdure di questo negozio sono fresche.
+### In città|まち で
+1|いま なんじ/です/か/。|Che ore sono adesso?
+1|ここ/は どこ/です/か/。|Dove siamo?
+2|えき/は どこ/です/か/。|Dov'è la stazione?
+3|この みち/を まっすぐ いって ください/。|Vada dritto per questa strada.
+3|えき/まで あるいて じゅっぷん/です/。|Fino alla stazione sono dieci minuti a piedi.
+### La giornata|まいにち の せいかつ
+1|ほん/を よみます/。|Leggo un libro.
 2|いえ/に かえります/。|Torno a casa.
 2|ほん/を よんで います/。|Sto leggendo un libro.
-2|きょう/は いい てんき/です/ね/。|Oggi è bel tempo, vero?
-2|にほんご/を べんきょう/して います/。|Sto studiando giapponese.
-2|おちゃ/を のみません/か/。|Beviamo un tè?
-2|もり/の なか/を あるきます/。|Cammino nel bosco.
-2|ゆっくり はなして ください/。|Parli lentamente, per favore.
-2|これ/は いくら/です/か/。|Quanto costa questo?
-2|やさい/が すき/です/。|Mi piacciono le verdure.
-3|わたし/は にく/を たべません/。|Io non mangio carne.
 3|あさ はやく おきて/、 さんぽ/を します/。|La mattina mi alzo presto e faccio una passeggiata.
+3|まいあさ/、 めいそう/を します/。|Ogni mattina medito.
+3|あめ/の ひ/は うち/で ほん/を よみます/。|Nei giorni di pioggia leggo a casa.
+### Viaggi e tempo libero|りょこう と あそび
+2|やま/に いきたい/です/。|Voglio andare in montagna.
+2|うみ/は とても きれい/です/。|Il mare è molto bello.
+2|もり/の なか/を あるきます/。|Cammino nel bosco.
 3|かわ/の そば/で とり/が ないて います/。|Vicino al fiume cantano gli uccelli.
 3|きのう/は ともだち/と えいが/を みました/。|Ieri ho visto un film con un amico.
 3|なつやすみ/に にほん/へ いきます/。|Nelle vacanze estive vado in Giappone.
-3|よる/は しずか/で/、 ほし/が よく みえます/。|Di notte è tranquillo e si vedono bene le stelle.
-3|すこし つかれた/ので/、 やすみます/。|Sono un po' stanco, quindi mi riposo.
-3|この みち/を まっすぐ いって ください/。|Vada dritto per questa strada.
-3|まいあさ/、 めいそう/を します/。|Ogni mattina medito.
-3|あめ/の ひ/は うち/で ほん/を よみます/。|Nei giorni di pioggia leggo a casa.
-3|にほんご/は むずかしい/けど/、 たのしい/です/。|Il giapponese è difficile, ma è divertente.
-3|はる/に なる/と/、 さくら/が さきます/。|Quando arriva la primavera, fioriscono i ciliegi.
-3|えき/まで あるいて じゅっぷん/です/。|Fino alla stazione sono dieci minuti a piedi.
-3|もう いちど いって ください/。|Me lo ripeta ancora una volta, per favore.
 3|いつか ふじさん/に のぼりたい/です/。|Un giorno voglio salire sul monte Fuji.
-3|この みせ/の やさい/は しんせん/です/。|Le verdure di questo negozio sono fresche.
+### Studiare il giapponese|にほんご の べんきょう
+2|にほんご/を べんきょう/して います/。|Sto studiando giapponese.
+2|ゆっくり はなして ください/。|Parli lentamente, per favore.
+3|にほんご/は むずかしい/けど/、 たのしい/です/。|Il giapponese è difficile, ma è divertente.
+3|もう いちど いって ください/。|Me lo ripeta ancora una volta, per favore.
+2|あした/は やすみ/です/。|Domani è giorno di riposo.
+3|すこし つかれた/ので/、 やすみます/。|Sono un po' stanco, quindi mi riposo.
 ## kata
-1|コーヒー/を ください/。|Un caffè, per favore.
-1|パン/を たべます/。|Mangio il pane.
-1|テレビ/を みます/。|Guardo la televisione.
-1|ピアノ/を ひきます/。|Suono il pianoforte.
-1|ホテル/は どこ/です/か/。|Dov'è l'hotel?
-1|タクシー/で いきます/。|Vado in taxi.
-1|バス/が きました/。|È arrivato l'autobus.
-1|トマト/が すき/です/。|Mi piacciono i pomodori.
-1|ケーキ/を たべました/。|Ho mangiato una torta.
-1|ジュース/を のみます/。|Bevo un succo di frutta.
-1|これ/は カメラ/です/。|Questa è una macchina fotografica.
-1|ワイン/を のみます/か/。|Bevi vino?
-1|ラーメン/は おいしい/です/。|Il ramen è buono.
-1|ペン/を かして ください/。|Mi presti la penna, per favore.
-1|ノート/に かきます/。|Scrivo sul quaderno.
-1|チーズ/が だいすき/です/。|Adoro il formaggio.
-1|ピザ/を たのみます/。|Ordino una pizza.
+### Presentarsi|じこしょうかい
 2|イタリア/から きました/。|Vengo dall'Italia.
 2|ローマ/に すんで います/。|Abito a Roma.
-2|レストラン/で パスタ/を たべます/。|Mangio la pasta al ristorante.
-2|トイレ/は どこ/です/か/。|Dov'è il bagno?
-2|コンビニ/で パン/を かいました/。|Ho comprato il pane al minimarket.
-2|エレベーター/で うえ/に いきます/。|Salgo con l'ascensore.
-2|チケット/を にまい ください/。|Due biglietti, per favore.
-2|パスポート/を みせて ください/。|Mi mostri il passaporto, per favore.
-2|フォーク/を ください/。|Una forchetta, per favore.
-2|アイスクリーム/を たべたい/です/。|Voglio mangiare un gelato.
-2|チョコレート/が すき/です/か/。|Ti piace il cioccolato?
-2|デパート/で シャツ/を かいました/。|Ho comprato una camicia al grande magazzino.
-2|メール/を おくります/。|Mando un'email.
-2|ホテル/の ロビー/で まちます/。|Aspetto nella hall dell'hotel.
-2|カフェ/で コーヒー/を のみましょう/。|Prendiamo un caffè al bar.
 2|ミラノ/は ファッション/の まち/です/。|Milano è la città della moda.
-2|ラジオ/で ニュース/を ききます/。|Ascolto le notizie alla radio.
+3|フィレンツェ/で ジェラート/を たべました/。|A Firenze ho mangiato un gelato.
+### Al bar|カフェ で
+1|コーヒー/を ください/。|Un caffè, per favore.
+2|カフェ/で コーヒー/を のみましょう/。|Prendiamo un caffè al bar.
+3|ホットコーヒー/と ケーキ/を ください/。|Un caffè caldo e una torta, per favore.
+3|アイスコーヒー/に ミルク/を いれます/。|Metto il latte nel caffè freddo.
+1|ジュース/を のみます/。|Bevo un succo di frutta.
+1|ケーキ/を たべました/。|Ho mangiato una torta.
+### Al ristorante|レストラン で
+2|レストラン/で パスタ/を たべます/。|Mangio la pasta al ristorante.
 3|ベジタリアン/の メニュー/は あります/か/。|Avete un menù vegetariano?
 3|トマトソース/の パスタ/を おねがいします/。|Una pasta al sugo di pomodoro, per favore.
-3|ホットコーヒー/と ケーキ/を ください/。|Un caffè caldo e una torta, per favore.
-3|スマートフォン/で しゃしん/を とります/。|Faccio foto con lo smartphone.
-3|スーパー/で チーズ/と ワイン/を かいます/。|Al supermercato compro formaggio e vino.
-3|フィレンツェ/で ジェラート/を たべました/。|A Firenze ho mangiato un gelato.
-3|インターネット/で ホテル/を よやくしました/。|Ho prenotato l'hotel su internet.
-3|クリスマス/に プレゼント/を もらいました/。|A Natale ho ricevuto un regalo.
-3|パーティー/で ピアノ/を ひきました/。|Alla festa ho suonato il pianoforte.
-3|チェックイン/は なんじ/から/です/か/。|Da che ora è il check-in?
-3|ヨーロッパ/を バス/で りょこうしたい/です/。|Voglio viaggiare per l'Europa in autobus.
-3|ティッシュペーパー/は あります/か/。|Avete dei fazzoletti di carta?
-3|バイオリン/の コンサート/に いきます/。|Vado a un concerto di violino.
-3|タクシー/で ホテル/まで いきましょう/。|Andiamo in taxi fino all'hotel.
 3|レストラン/の メニュー/を みせて ください/。|Mi mostri il menù del ristorante.
-3|アイスコーヒー/に ミルク/を いれます/。|Metto il latte nel caffè freddo.
+2|フォーク/を ください/。|Una forchetta, per favore.
+1|ピザ/を たのみます/。|Ordino una pizza.
+1|ラーメン/は おいしい/です/。|Il ramen è buono.
+1|ワイン/を のみます/か/。|Bevi vino?
+### Cibi preferiti|すき な たべもの
+1|パン/を たべます/。|Mangio il pane.
+1|トマト/が すき/です/。|Mi piacciono i pomodori.
+1|チーズ/が だいすき/です/。|Adoro il formaggio.
+2|アイスクリーム/を たべたい/です/。|Voglio mangiare un gelato.
+2|チョコレート/が すき/です/か/。|Ti piace il cioccolato?
+### Fare acquisti|かいもの
+2|コンビニ/で パン/を かいました/。|Ho comprato il pane al minimarket.
+2|デパート/で シャツ/を かいました/。|Ho comprato una camicia al grande magazzino.
+3|スーパー/で チーズ/と ワイン/を かいます/。|Al supermercato compro formaggio e vino.
+3|ティッシュペーパー/は あります/か/。|Avete dei fazzoletti di carta?
+1|これ/は カメラ/です/。|Questa è una macchina fotografica.
+### Trasporti|のりもの
+1|タクシー/で いきます/。|Vado in taxi.
+1|バス/が きました/。|È arrivato l'autobus.
+3|タクシー/で ホテル/まで いきましょう/。|Andiamo in taxi fino all'hotel.
+2|エレベーター/で うえ/に いきます/。|Salgo con l'ascensore.
+3|ヨーロッパ/を バス/で りょこうしたい/です/。|Voglio viaggiare per l'Europa in autobus.
+### In hotel|ホテル で
+1|ホテル/は どこ/です/か/。|Dov'è l'hotel?
+2|ホテル/の ロビー/で まちます/。|Aspetto nella hall dell'hotel.
+3|インターネット/で ホテル/を よやくしました/。|Ho prenotato l'hotel su internet.
+3|チェックイン/は なんじ/から/です/か/。|Da che ora è il check-in?
+2|パスポート/を みせて ください/。|Mi mostri il passaporto, per favore.
+2|トイレ/は どこ/です/か/。|Dov'è il bagno?
+2|チケット/を にまい ください/。|Due biglietti, per favore.
+### Tempo libero|しゅみ
+1|テレビ/を みます/。|Guardo la televisione.
+1|ピアノ/を ひきます/。|Suono il pianoforte.
+2|ラジオ/で ニュース/を ききます/。|Ascolto le notizie alla radio.
+3|パーティー/で ピアノ/を ひきました/。|Alla festa ho suonato il pianoforte.
+3|バイオリン/の コンサート/に いきます/。|Vado a un concerto di violino.
+3|クリスマス/に プレゼント/を もらいました/。|A Natale ho ricevuto un regalo.
+### Studio e lavoro|べんきょう と しごと
+1|ペン/を かして ください/。|Mi presti la penna, per favore.
+1|ノート/に かきます/。|Scrivo sul quaderno.
+2|メール/を おくります/。|Mando un'email.
+3|スマートフォン/で しゃしん/を とります/。|Faccio foto con lo smartphone.
 ## mix
+### Presentarsi e famiglia|自己紹介と家族
 1|私=わたし=io/は 学生=がくせい=studente/です/。|Io sono uno studente.
-1|水=みず=acqua/を ください/。|Acqua, per favore.
-1|今日=きょう=oggi/は 月曜日=げつようび=lunedì/です/。|Oggi è lunedì.
-1|山=やま=montagna/が 好き=すき=piacere/です/。|Mi piacciono le montagne.
-1|日本=にほん=Giappone/へ 行きます=いきます=andare/。|Vado in Giappone.
-1|これ/は 本=ほん=libro/です/。|Questo è un libro.
-1|猫=ねこ=gatto/が います/。|C'è un gatto.
-1|お茶=おちゃ=tè/を 飲みます=のみます=bere/。|Bevo il tè.
-1|雨=あめ=pioggia/が 降って=ふって=cadere (pioggia)/います/。|Sta piovendo.
-1|天気=てんき=tempo (meteo)/が いい/です/。|È bel tempo.
-1|駅=えき=stazione/は どこ/です/か/。|Dov'è la stazione?
-1|今=いま=adesso/、/何時=なんじ=che ora/です/か/。|Che ore sono adesso?
-1|花=はな=fiore/が きれい/です/。|I fiori sono belli.
+3|私=わたし=io/は イタリア/から 来ました=きました=venire/。|Io vengo dall'Italia.
 1|父=ちち=(mio) padre/は 先生=せんせい=insegnante/です/。|Mio padre è insegnante.
 1|母=はは=(mia) madre/と 話します=はなします=parlare/。|Parlo con mia madre.
-1|明日=あした=domani/は 休み=やすみ=riposo, vacanza/です/。|Domani è giorno di riposo.
+3|来年=らいねん=l'anno prossimo/、/家族=かぞく=famiglia/と 日本=にほん=Giappone/を 旅行=りょこう=viaggio/します/。|L'anno prossimo viaggerò in Giappone con la famiglia.
+### Cibo e bevande|食べ物と飲み物
+1|水=みず=acqua/を ください/。|Acqua, per favore.
+1|お茶=おちゃ=tè/を 飲みます=のみます=bere/。|Bevo il tè.
 1|朝=あさ=mattina/は コーヒー/を 飲みます=のみます=bere/。|La mattina bevo il caffè.
 2|朝ご飯=あさごはん=colazione/を 食べます=たべます=mangiare/。|Faccio colazione.
-2|毎日=まいにち=ogni giorno/、/日本語=にほんご=lingua giapponese/を 勉強=べんきょう=studio/します/。|Studio giapponese ogni giorno.
-2|友達=ともだち=amico/と 映画=えいが=film/を 見ました=みました=vedere/。|Ho visto un film con un amico.
-2|この 店=みせ=negozio/は 安い=やすい=economico/です/。|Questo negozio è economico.
-2|電車=でんしゃ=treno/で 東京=とうきょう=Tokyo/へ 行きます=いきます=andare/。|Vado a Tokyo in treno.
 2|私=わたし=io/は 肉=にく=carne/を 食べません=たべません=mangiare/。|Io non mangio carne.
 2|野菜=やさい=verdura/が 大好き=だいすき=piacere molto/です/。|Adoro le verdure.
-2|図書館=としょかん=biblioteca/で 本=ほん=libro/を 読みます=よみます=leggere/。|Leggo libri in biblioteca.
-2|週末=しゅうまつ=fine settimana/は 山=やま=montagna/に 登ります=のぼります=salire, scalare/。|Nel fine settimana vado in montagna.
-2|川=かわ=fiume/の 近く=ちかく=vicino/に 家=いえ=casa/が あります/。|C'è una casa vicino al fiume.
-2|東京=とうきょう=Tokyo/は 人=ひと=persona/が 多い=おおい=numeroso/です/。|A Tokyo c'è tanta gente.
+3|レストラン/で 野菜=やさい=verdura/の パスタ/を 食べました=たべました=mangiare/。|Al ristorante ho mangiato una pasta alle verdure.
+### Tempo e giorni|天気と日にち
+1|今日=きょう=oggi/は 月曜日=げつようび=lunedì/です/。|Oggi è lunedì.
+1|雨=あめ=pioggia/が 降って=ふって=cadere (pioggia)/います/。|Sta piovendo.
+1|天気=てんき=tempo (meteo)/が いい/です/。|È bel tempo.
+1|明日=あした=domani/は 休み=やすみ=riposo, vacanza/です/。|Domani è giorno di riposo.
+1|今=いま=adesso/、/何時=なんじ=che ora/です/か/。|Che ore sono adesso?
+2|水曜日=すいようび=mercoledì/に 友達=ともだち=amico/に 会います=あいます=incontrare/。|Mercoledì incontro un amico.
+### Natura|自然
+1|山=やま=montagna/が 好き=すき=piacere/です/。|Mi piacciono le montagne.
+1|猫=ねこ=gatto/が います/。|C'è un gatto.
+1|花=はな=fiore/が きれい/です/。|I fiori sono belli.
 2|小さい=ちいさい=piccolo/犬=いぬ=cane/が います/。|C'è un cane piccolo.
 2|白い=しろい=bianco/花=はな=fiore/が 咲いて=さいて=fiorire/います/。|Sono sbocciati dei fiori bianchi.
 2|高い=たかい=alto/山=やま=montagna/が 見えます=みえます=vedersi/。|Si vede un'alta montagna.
+3|春=はる=primavera/に なる/と/、/桜=さくら=ciliegio/が 咲きます=さきます=fiorire/。|Quando arriva la primavera, fioriscono i ciliegi.
+3|夜=よる=notte/は 空=そら=cielo/に 星=ほし=stella/が たくさん 見えます=みえます=vedersi/。|Di notte nel cielo si vedono tante stelle.
+### In città|町で
+1|駅=えき=stazione/は どこ/です/か/。|Dov'è la stazione?
+2|この 店=みせ=negozio/は 安い=やすい=economico/です/。|Questo negozio è economico.
+2|電車=でんしゃ=treno/で 東京=とうきょう=Tokyo/へ 行きます=いきます=andare/。|Vado a Tokyo in treno.
+2|東京=とうきょう=Tokyo/は 人=ひと=persona/が 多い=おおい=numeroso/です/。|A Tokyo c'è tanta gente.
+3|この 道=みち=strada/を まっすぐ 行って=いって=andare/ください/。|Vada dritto per questa strada.
+3|駅=えき=stazione/の 前=まえ=davanti/で 友達=ともだち=amico/を 待って=まって=aspettare/います/。|Aspetto un amico davanti alla stazione.
+3|駅=えき=stazione/まで 歩いて=あるいて=camminare/十分=じゅっぷん=dieci minuti/です/。|Fino alla stazione sono dieci minuti a piedi.
+### Studio e libri|勉強と本
+1|これ/は 本=ほん=libro/です/。|Questo è un libro.
+2|毎日=まいにち=ogni giorno/、/日本語=にほんご=lingua giapponese/を 勉強=べんきょう=studio/します/。|Studio giapponese ogni giorno.
+2|図書館=としょかん=biblioteca/で 本=ほん=libro/を 読みます=よみます=leggere/。|Leggo libri in biblioteca.
+3|日本語=にほんご=lingua giapponese/は 難しい=むずかしい=difficile/けど/、/楽しい=たのしい=divertente/です/。|Il giapponese è difficile, ma è divertente.
+3|毎日=まいにち=ogni giorno/少し=すこし=un po'/ずつ 漢字=かんじ=kanji/を 覚えて=おぼえて=imparare, ricordare/います/。|Ogni giorno imparo un po' di kanji alla volta.
+### Tempo libero e viaggi|旅行
+1|日本=にほん=Giappone/へ 行きます=いきます=andare/。|Vado in Giappone.
+2|友達=ともだち=amico/と 映画=えいが=film/を 見ました=みました=vedere/。|Ho visto un film con un amico.
+2|週末=しゅうまつ=fine settimana/は 山=やま=montagna/に 登ります=のぼります=salire, scalare/。|Nel fine settimana vado in montagna.
 2|今年=ことし=quest'anno/、/日本=にほん=Giappone/に 行きたい=いきたい=andare/です/。|Quest'anno voglio andare in Giappone.
-2|水曜日=すいようび=mercoledì/に 友達=ともだち=amico/に 会います=あいます=incontrare/。|Mercoledì incontro un amico.
 2|新しい=あたらしい=nuovo/車=くるま=auto/を 買いました=かいました=comprare/。|Ho comprato un'auto nuova.
 2|先週=せんしゅう=la settimana scorsa/、/京都=きょうと=Kyoto/へ 行きました=いきました=andare/。|La settimana scorsa sono andato a Kyoto.
+3|夏休み=なつやすみ=vacanze estive/に 富士山=ふじさん=monte Fuji/に 登りたい=のぼりたい=salire, scalare/です/。|Nelle vacanze estive voglio salire sul monte Fuji.
+3|昨日=きのう=ieri/は 友達=ともだち=amico/と 海=うみ=mare/へ 行きました=いきました=andare/。|Ieri sono andato al mare con un amico.
+### Momenti di quiete|静かな時間
+2|川=かわ=fiume/の 近く=ちかく=vicino/に 家=いえ=casa/が あります/。|C'è una casa vicino al fiume.
 3|毎朝=まいあさ=ogni mattina/、/静か=しずか=tranquillo/な 時間=じかん=tempo/を 大切=たいせつ=importante, prezioso/に して います/。|Ogni mattina do importanza a un momento di quiete.
 3|雨=あめ=pioggia/の 日=ひ=giorno/は 家=いえ=casa/で 本=ほん=libro/を 読みます=よみます=leggere/。|Nei giorni di pioggia leggo a casa.
-3|春=はる=primavera/に なる/と/、/桜=さくら=ciliegio/が 咲きます=さきます=fiorire/。|Quando arriva la primavera, fioriscono i ciliegi.
-3|駅=えき=stazione/まで 歩いて=あるいて=camminare/十分=じゅっぷん=dieci minuti/です/。|Fino alla stazione sono dieci minuti a piedi.
-3|日本語=にほんご=lingua giapponese/は 難しい=むずかしい=difficile/けど/、/楽しい=たのしい=divertente/です/。|Il giapponese è difficile, ma è divertente.
-3|夏休み=なつやすみ=vacanze estive/に 富士山=ふじさん=monte Fuji/に 登りたい=のぼりたい=salire, scalare/です/。|Nelle vacanze estive voglio salire sul monte Fuji.
 3|森=もり=bosco/の 中=なか=dentro/を 歩く=あるく=camminare/と/、/心=こころ=cuore, animo/が 落ち着きます=おちつきます=calmarsi/。|Quando cammino nel bosco, mi sento calmo.
 3|少し=すこし=un po'/疲れた=つかれた=stancarsi/ので/、/休みます=やすみます=riposare/。|Sono un po' stanco, quindi mi riposo.
-3|この 道=みち=strada/を まっすぐ 行って=いって=andare/ください/。|Vada dritto per questa strada.
-3|昨日=きのう=ieri/は 友達=ともだち=amico/と 海=うみ=mare/へ 行きました=いきました=andare/。|Ieri sono andato al mare con un amico.
-3|夜=よる=notte/は 空=そら=cielo/に 星=ほし=stella/が たくさん 見えます=みえます=vedersi/。|Di notte nel cielo si vedono tante stelle.
-3|私=わたし=io/は イタリア/から 来ました=きました=venire/。|Io vengo dall'Italia.
-3|来年=らいねん=l'anno prossimo/、/家族=かぞく=famiglia/と 日本=にほん=Giappone/を 旅行=りょこう=viaggio/します/。|L'anno prossimo viaggerò in Giappone con la famiglia.
-3|駅=えき=stazione/の 前=まえ=davanti/で 友達=ともだち=amico/を 待って=まって=aspettare/います/。|Aspetto un amico davanti alla stazione.
 3|山=やま=montagna/の 上=うえ=sopra/から 見る=みる=vedere/景色=けしき=paesaggio/は 美しい=うつくしい=bello/です/。|Il paesaggio visto dalla cima della montagna è bellissimo.
-3|毎日=まいにち=ogni giorno/少し=すこし=un po'/ずつ 漢字=かんじ=kanji/を 覚えて=おぼえて=imparare, ricordare/います/。|Ogni giorno imparo un po' di kanji alla volta.
-3|レストラン/で 野菜=やさい=verdura/の パスタ/を 食べました=たべました=mangiare/。|Al ristorante ho mangiato una pasta alle verdure.

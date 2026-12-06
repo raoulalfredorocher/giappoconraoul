@@ -34,6 +34,6 @@ for (const f of L) {
   ok++;
 }
 const by = s => L.filter(f => f.s === s).map(f => f.lv);
-for (const s of ['hira', 'kata', 'mix']) { const v = by(s); if (v.length < 40) fail(`${s}: solo ${v.length}`); if (v.some((x, i) => i && x < v[i - 1])) fail(`${s}: livelli non crescenti`); }
+for (const s of ['hira', 'kata', 'mix']) { const v = by(s); if (v.length < 40) fail(`${s}: solo ${v.length}`); if (L.some(f => f.s === s && !(f.ex >= 1 && f.ext && f.exj))) fail(`${s}: esercizio mancante`); }
 console.log(`${ok} frasi, kanji: ${main.size} tra i principali, ${extra.size} dall'alfabeto (${[...extra].join('')})`);
 console.log(bad ? `${bad} errori` : 'tutto ok'); process.exit(bad ? 1 : 0);

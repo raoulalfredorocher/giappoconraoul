@@ -27,10 +27,11 @@ def romaji(k):
   return out
 PART = {'は': 'wa', 'へ': 'e', 'を': 'o', 'ハ': 'wa', 'ヘ': 'e', 'ヲ': 'o'}
 PUNCT = set('。、？！')
-out = []; sec = None; cnt = {}
+out = []; sec = None; cnt = {}; nex = {}; ex = exj = ''
 for ln in open(os.path.join(H, 'frasi.txt'), encoding='utf-8'):
   ln = ln.rstrip('\n')
   if not ln or ln.startswith('# '): continue
+  if ln.startswith('### '): ex, exj = ln[4:].strip().split('|'); nex[sec] = nex.get(sec, 0) + 1; continue
   if ln.startswith('## '): sec = ln[3:].strip(); continue
   lv, src, it = ln.split('|')
   toks = []; ja = ''; ros = []
@@ -57,6 +58,6 @@ for ln in open(os.path.join(H, 'frasi.txt'), encoding='utf-8'):
   # romaji: ricostruito parola per parola (le punteggiature si attaccano)
   pre = {'hira': 'h', 'kata': 'k', 'mix': 'm'}[sec]; cnt[sec] = cnt.get(sec, 0) + 1
   kana = ''.join(hira(t[1]) for t in toks)
-  out.append({'id': f'{pre}{cnt[sec]:03d}', 's': sec, 'lv': int(lv), 'ja': ja, 'kana': kana, 'ro': ro, 'it': it, 't': toks})
+  out.append({'id': f'{pre}{cnt[sec]:03d}', 's': sec, 'lv': int(lv), 'ja': ja, 'kana': kana, 'ro': ro, 'it': it, 'ex': nex.get(sec, 0), 'ext': ex, 'exj': exj, 't': toks})
 json.dump(out, open(os.path.join(ROOT, 'app/data/lettura.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), cnt)
