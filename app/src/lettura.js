@@ -10,6 +10,7 @@ import { $, $$, esc, IC, toast } from './ui.js';
 import { hear, micEnter, micLeave, micOk, IOS, STANDALONE } from './micro.js';
 import { tt } from './talk.js';
 import { tokensHTML, wireTokens, closeCard } from './kcard.js';
+import { openPdf } from './foglio.js';
 
 // ---- frasi (corpus condiviso app/data/frasi.json) ----
 const pickF = (o, ...ks) => { for (const k of ks) if (o[k] != null && o[k] !== '') return o[k]; return ''; };
@@ -116,7 +117,7 @@ function draw(app) {
   const f = R.item, say = R.mode === 'say';
   const head = `<div class="exbar rdbar"><button class="icon-btn" id="r-back" aria-label="back">${IC.back}</button>
     <div class="tabs" role="tablist">${['it', 'say'].map(m => `<button role="tab" data-rm="${m}" aria-selected="${R.mode === m}">${esc(lt(m === 'it' ? 'cap' : 'say'))}</button>`).join('')}</div>
-    ${PDFS[R.set] ? `<a class="btn pdfbtn" id="r-pdf" href="${PDFS[R.set]}" target="_blank" rel="noopener">PDF</a>` : ''}
+    ${PDFS[R.set] ? `<button class="btn pdfbtn" id="r-pdf">PDF</button>` : ''}
     <span class="count"><span class="c-ok">✓ ${R.ok}</span><span class="c-bad">✗ ${R.n - R.ok}</span></span></div>`;
   if (!f) { app.innerHTML = head + (R.wait ? '<p class="muted center" style="margin-top:12vh">…</p>' : ''); wire(app); return; }
   const done = say ? R.state === 'ok' || R.reveal : R.phase !== 'ask';
@@ -205,7 +206,7 @@ if (typeof window !== 'undefined') addEventListener('resize', () => { if (R && !
 
 function wire(app) {
   $('#r-back').onclick = () => { const g = R.go; if (R.n) toast(`${R.ok}/${R.n} ✓`); leaveRead(); g('fullCat', { cat: 'read' }); };
-  const pdf = $('#r-pdf'); if (pdf) pdf.onclick = e => e.stopPropagation();
+  const pdf = $('#r-pdf'); if (pdf) pdf.onclick = e => { e.stopPropagation(); const g = R.go, set = R.set; leaveRead(); openPdf(g, set, 1, () => startRead(g, null, set)); };
   $$('[data-rm]').forEach(b => (b.onclick = () => { if (b.dataset.rm === R.mode) return; micLeave(); stopSpeech(); R.mode = b.dataset.rm; setUi('full.read', R.mode); next(); if (R.mode === 'say') micEnter(); draw(app); }));
   if (!R.item) return;
   wireTokens(app, R.item, () => { clearTimeout(advT); if (R.mode === 'say' && (R.state === 'listen' || R.state === 'prep')) { micLeave(); R.state = 'idle'; draw(app); } });
