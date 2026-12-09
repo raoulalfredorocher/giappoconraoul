@@ -50,7 +50,7 @@ const head = (title, sub, ok, n) => `${progress()}<div class="exbar rp-bar"><but
 function ctxFor(sec) {
   return {
     title: sec.it, top: progress,
-    back: () => { stopSpeech(); T = null; toast('Test interrotto'); openRipasso(go); },
+    back: () => { stopSpeech(); T = null; toast('Test interrotto'); openRipasso(go, FROM); },
     end: r => { if (!T) return; T.res[sec.id] = r; T.i++; nextSection(); },
   };
 }
@@ -202,17 +202,18 @@ function renderResult(app, rec) {
     ${partsHTML(rec)}
     <div class="sbar"><button class="btn" id="r-again">Nuovo test</button><button class="btn primary grow" id="r-cal">Calendario ${IC.next}</button></div>
   </div>`;
-  $('#r-cal').onclick = () => openRipasso(go);
+  $('#r-cal').onclick = () => openRipasso(go, FROM);
   $('#r-again').onclick = () => startRipassoTest(go);
 }
 
 // ---- calendario ----
 const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
-export function openRipasso(g) {
-  go = g || go;
+let FROM = 'full';
+export function openRipasso(g, from) {
+  go = g || go; if (from) FROM = from; else if (typeof from === 'undefined' && g) FROM = 'full';
   const now = new Date();
   M = { y: now.getFullYear(), m: now.getMonth(), sel: dayKey(now) };
-  go('fx', { render: renderCal, back: ['full'] });
+  go('fx', { render: renderCal, back: [FROM] });
 }
 function byDay() {
   const m = new Map();
@@ -241,7 +242,7 @@ function renderCal(app) {
       ${list.length ? list.slice().reverse().map(x => { const h = new Date(x.t); return `<div class="rp-test"><div class="rp-th"><span class="rp-badge ${tone(x.v)}">${x.v}</span><span class="muted">${pad2(h.getHours())}:${pad2(h.getMinutes())} · ${x.ok}/${x.n}</span></div>${partsHTML(x)}</div>`; }).join('') : '<p class="muted">Nessun test</p>'}
     </div>
   </div>`;
-  $('#b-back').onclick = () => go('full');
+  $('#b-back').onclick = () => go(FROM);
   $('#c-new').onclick = () => startRipassoTest(go);
   const shift = k => { const d = new Date(M.y, M.m + k, 1); M.y = d.getFullYear(); M.m = d.getMonth(); renderCal(app); };
   $('#c-prev').onclick = () => shift(-1);
@@ -304,6 +305,7 @@ const CSS = `
 .rp-score{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
 .rp-res .rp-parts{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
 .rp-res .sbar{width:100%}
+.tile.wide#h-rip{background:var(--sun);border-color:var(--sun);color:#fff}.tile.wide#h-rip .lbl{color:#fff}
 `;
 if (typeof document !== 'undefined' && !document.getElementById('rp-css')) {
   const st = document.createElement('style'); st.id = 'rp-css'; st.textContent = CSS; document.head.appendChild(st);
