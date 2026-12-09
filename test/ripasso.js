@@ -51,7 +51,7 @@ async function newPage(browser, vp, setup) {
   if (setup) await page.evaluate(setup);
   return page;
 }
-async function openCal(page) { await tap(page, '#h-full'); await tap(page, '#f-rip'); await page.waitForSelector('.rp-grid'); }
+async function openCal(page) { await tap(page, '#h-rip'); await page.waitForSelector('.rp-grid'); }
 
 // sezione di disegno: good = scrive giusto, altrimenti scarabocchio e Avanti
 async function drawSec(page, name, good, shot) {

@@ -11,6 +11,7 @@ import { $, $$, esc, IC, toast, logo } from './ui.js';
 import { startExercise, renderExercise } from './exercise.js';
 import { startTalk, renderTalk, leaveTalk, exitTalk, tt } from './talk.js';
 import { FULL } from './full.js';
+import { openRipasso } from './ripasso.js';
 import { renderMicDiag, leaveMicDiag } from './micdiag.js';
 
 export let view = { name: 'home' };
@@ -53,12 +54,14 @@ function home(app) {
       ${tile('h-kanji', '漢字', 'Kanji')}${tile('h-gram', '文法', 'Grammatica')}
     </div>
     <button class="tile wide" id="h-full"><span class="jp">総合日本語</span>${L === 'ja' ? '' : '<span class="lbl">Giapponese completo</span>'}</button>
+    <button class="tile wide" id="h-rip"><span class="jp">復習</span>${L === 'ja' ? '' : '<span class="lbl">Ripasso</span>'}</button>
   </div>`;
   $('#h-hira').onclick = () => go('section', { script: 'hira' });
   $('#h-kata').onclick = () => go('section', { script: 'kata' });
   $('#h-kanji').onclick = () => go('kanjiHome');
   $('#h-gram').onclick = () => go('soon', { what: 'gram' });
   $('#h-full').onclick = () => go('full');
+  $('#h-rip').onclick = () => openRipasso(go, 'home');
 }
 
 // ---- Hiragana / Katakana ----
