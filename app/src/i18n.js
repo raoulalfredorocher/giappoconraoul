@@ -37,7 +37,7 @@ const T = {
     sPen: 'Solo Apple Pencil', sPenSub: 'Su questo dispositivo ignora le dita sul foglio. Lascialo spento su iPhone.',
     sVoice: 'Voce', slow: 'Lenta', normalV: 'Normale',
     sAccount: 'Account', signedAs: e => `Collegato come ${e}. Righe, impostazioni e progressi sono uguali su tutti i dispositivi.`, notSigned: 'Non collegato: tutto resta solo su questo dispositivo.',
-    signIn: 'Accedi', signOut: 'Esci', sReset: 'Azzera le statistiche', sResetSub: 'Righe scelte e impostazioni restano.', reset: 'Azzera', resetSure: 'Sì, azzera', resetDone: 'Statistiche azzerate.',
+    signIn: 'Accedi', signOut: 'Esci', sReset: 'Azzera le statistiche', sResetSub: 'Righe scelte, impostazioni e voti del Ripasso restano.', reset: 'Azzera', resetSure: 'Sì, azzera', resetDone: 'Statistiche azzerate.',
     penFound: 'Apple Pencil rilevata: le dita sul foglio vengono ignorate (modificabile in Impostazioni).', writeFirst: 'Scrivi prima.',
   },
   ja: {

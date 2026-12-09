@@ -108,7 +108,7 @@ function renderOrder(app) {
   const nx = $('#x-next', app); if (nx) nx.onclick = () => { newOrder(); renderOrder(app); };
 }
 // tocco: il blocco passa dall'altra parte; trascinamento (dita o Apple Pencil): lo metti dove vuoi
-function dragChips(app, move) {
+export function dragChips(app, move) {
   const line = $('#o-line', app), bank = $('#o-bank', app);
   const slotAt = (box, x, y) => { // posizione d'inserimento tra i blocchi del contenitore
     const cs = $$('.chip:not(.ghost)', box); let at = cs.length;

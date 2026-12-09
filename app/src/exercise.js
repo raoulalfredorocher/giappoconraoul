@@ -61,7 +61,16 @@ function makeItem(Qs, p) {
   if (m === 'ksym') return { key: p.key, target: null, k: k.k, ro: k.ro, it: k.it, say: k.yomi, showKanji: k.k, needIt: true, listen: true };
   return { key: p.key, target: k.k, ro: k.ro, it: k.it, say: k.yomi, audio: true, pad: true, needIt: true, yomi: k.yomi };
 }
+// Ripasso: elementi possibili per il test (stesse regole degli esercizi)
+export function testPool(script, mode) { return poolFor({ script, kind: script === 'kanji' ? 'kanji' : 'train', mode }); }
 function nextItem() {
+  if (Q.test) { // Ripasso: elementi già scelti, uno dopo l'altro
+    const T = Q.test, p = T.items[T.i++];
+    if (!p) { Q.item = null; return; }
+    Q.item = makeItem(Q, p); Q.statKey = p.key + '|' + Q.mode; Q.dealKey = p.key; Q.deck = null;
+    Q.phase = 'draw'; Q.order = 1; Q.miss = false; Q.recorded = false; Q.msg = null; Q.cellFb = []; Q.ghost = false; Q.vals = { ro: '', it: '' }; Q.res = null;
+    return;
+  }
   const pool = poolFor(Q);
   if (!pool.length) { Q.item = null; return; }
   const keyStat = p => p.key + '|' + Q.mode;
@@ -71,6 +80,12 @@ function nextItem() {
   Q.phase = 'draw'; Q.order = 1; Q.miss = false; Q.recorded = false; Q.msg = null; Q.cellFb = []; Q.ghost = false; Q.vals = { ro: '', it: '' }; Q.res = null;
 }
 
+// test (Ripasso): { mode, items: [voci di testPool], title, top(): html, back(), end({ ok, n }) }
+export function startTest(script, test, go) {
+  test.i = 0;
+  Q = { script, kind: script === 'kanji' ? 'kanji' : 'train', modes: [test.mode], mode: test.mode, ok: 0, n: 0, go, test };
+  nextItem(); go('ex');
+}
 export function startExercise(script, kind, go) {
   const modes = MODES[kind];
   const saved = S.ui[`${script}.${kind}`];
@@ -89,8 +104,9 @@ export function exItem() { return Q && Q.item; }
 
 // ---- schermata ----
 export function renderExercise(app) {
-  const it = Q.item, sc = Q.script;
-  const head = `<div class="exbar"><button class="icon-btn" id="x-back" aria-label="${esc(t('back'))}">${IC.back}</button>
+  if (!Q) return;
+  const it = Q.item, sc = Q.script, TS = Q.test;
+  const head = TS ? testHead() : `<div class="exbar"><button class="icon-btn" id="x-back" aria-label="${esc(t('back'))}">${IC.back}</button>
     <div class="tabs" role="tablist">${Q.modes.map(m => `<button role="tab" data-mode="${m}" aria-selected="${Q.mode === m}">${esc(t(MODE_LABEL[m]))}</button>`).join('')}</div>
     <span class="count" aria-label="${esc(t('ok'))}"><span class="c-ok">✓ ${Q.ok}</span><span class="c-bad">✗ ${Q.n - Q.ok}</span></span></div>`;
   if (!it) {
@@ -123,17 +139,17 @@ export function renderExercise(app) {
     : `<section class="prompt tp"><div class="tp-main"><div class="big">${esc(it.show)}</div>${ask}</div>${sndBtn('x-say')}${reveal}</section>`;
   // Riprova dopo la correzione: stesso simbolo/parola, foglio pulito, punteggio già contato una volta sola
   const againBtn = `<button class="btn" id="x-again">${IC.undo}<span>${esc(t('retry'))}</span></button>`;
-  const actions = done ? `${train || kWide ? '' : listenBtn}${againBtn}<button class="btn primary grow" id="x-next">${esc(t('next'))} ${IC.next}</button>`
+  const actions = done ? `${train || kWide ? '' : listenBtn}${TS ? '' : againBtn}<button class="btn primary grow" id="x-next">${esc(t('next'))} ${IC.next}</button>`
     : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button><button class="btn primary grow" id="x-retry">${esc(t('retry'))}</button>`
     : `<button class="btn primary grow" id="x-check">${IC.check} ${esc(t('check'))}</button>`;
   // pulsanti: secondari (a sinistra) + principale (a destra); su iPad due metà uguali
-  const tsec = (!done ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button>${eraseBtn(esc(t('eraser')))}<button class="btn" id="x-model">${IC.eye}<span class="hide-phone">${esc(t('model'))}</span></button>` : '')
-    + (done ? (train || kWide ? '' : listenBtn) + againBtn : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button>` : '');
+  const tsec = (!done ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button>${eraseBtn(esc(t('eraser')))}${TS ? '' : `<button class="btn" id="x-model">${IC.eye}<span class="hide-phone">${esc(t('model'))}</span></button>`}` : '')
+    + (done ? (train || kWide ? '' : listenBtn) + (TS ? '' : againBtn) : Q.phase === 'bad' ? `<button class="btn" id="x-skip">${esc(t('next'))}</button>` : '');
   const pri = done ? `<button class="btn primary grow" id="x-next">${esc(t('next'))} ${IC.next}</button>`
     : Q.phase === 'bad' ? `<button class="btn primary grow" id="x-retry">${esc(t('retry'))}</button>`
     : `<button class="btn primary grow" id="x-check">${IC.check} ${esc(t('check'))}</button>`;
   if (sc === 'kanji' && !kWide) app.innerHTML = kanjiView(it, done, actions);
-  else app.innerHTML = (sc === 'kanji' ? kanjiHead() : head) + `<div class="quiz ${it.pad ? '' : 'nopad'}${kWide ? ' kz' : ''}${train ? ' train' : ''}">
+  else app.innerHTML = (sc === 'kanji' && !TS ? kanjiHead() : head) + `<div class="quiz ${it.pad ? '' : 'nopad'}${kWide ? ' kz' : ''}${train ? ' train' : ''}">
     <div class="side">${prompt || `<section class="prompt">${big}${ask}${inputs}${reveal}
       ${!done && it.listen && !it.audio ? `<div class="row">${listenBtn}</div>` : ''}${Q.fallback && Q.kind === 'vocab' ? `<div class="muted small">${esc(t('fewWords'))}</div>` : ''}</section>`}
     <div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` + fixHTML(Q.cellFb, lang()) : ''}</div></div>
@@ -161,7 +177,11 @@ export function renderExercise(app) {
   const play = $('#x-play'); if (play) play.onclick = () => { Q.played = true; speak(it.say, 3); const sp = play.querySelector('span'); if (sp) sp.textContent = t('replay'); else play.setAttribute('aria-label', t('replay')); };
   const say = $('#x-say'); if (say) say.onclick = () => speak(it.say, 1);
   const bc = $('#x-check'); if (bc) bc.onclick = doCheck;
-  const bn = $('#x-next'); if (bn) bn.onclick = () => { stopSpeech(); Q.played = false; nextItem(); renderExercise(app); };
+  const bn = $('#x-next'); if (bn) bn.onclick = () => {
+    stopSpeech(); Q.played = false;
+    if (TS && TS.i >= TS.items.length) { const r = { ok: Q.ok, n: Q.n }; Q = null; pad = null; TS.end(r); return; }
+    nextItem(); renderExercise(app);
+  };
   const ag = $('#x-again'); if (ag) ag.onclick = () => { stopSpeech(); Q.phase = 'draw'; Q.msg = null; Q.cellFb = []; Q.ghost = false; Q.miss = false; Q.order = 1; Q.vals = { ro: '', it: '' }; Q.keepStrokes = false; if (pad) pad.clear(); renderExercise(app); };
   const bs = $('#x-skip'); if (bs) bs.onclick = () => { finish(false); renderExercise(app); };
   const br = $('#x-retry'); if (br) br.onclick = () => { Q.phase = 'draw'; Q.msg = null; if (pad) { pad.clearBad(); Q.cellFb = pad.cellFb.slice(); Q.keepStrokes = true; } renderExercise(app); };
@@ -181,6 +201,13 @@ const K_ICON = {
   ksym: '<span class="kti" aria-hidden="true">字</span>',
   kaudio: IC.sound,
 };
+// Ripasso: barra di avanzamento del test + titolo della sezione con il numero dell'esercizio
+function testHead() {
+  const T = Q.test;
+  return `${T.top()}<div class="exbar${Q.script === 'kanji' ? ' kj' : ''}"><button class="icon-btn" id="x-back" aria-label="${esc(t('back'))}">${IC.back}</button>
+    <div class="ttitle"><b>${esc(T.title)}</b><span>${Math.min(T.i, T.items.length)} / ${T.items.length}</span></div>
+    <span class="count" aria-label="${esc(t('ok'))}"><span class="c-ok">✓ ${Q.ok}</span><span class="c-bad">✗ ${Q.n - Q.ok}</span></span></div>`;
+}
 function kanjiHead() {
   return `<div class="exbar kj"><button class="icon-btn" id="x-back" aria-label="${esc(t('back'))}">${IC.back}</button>
     <div class="tabs" role="tablist">${Q.modes.map(m => `<button role="tab" data-mode="${m}" aria-selected="${Q.mode === m}">${K_ICON[m]}<span>${esc(t(MODE_LABEL[m]))}</span></button>`).join('')}</div>
@@ -195,9 +222,9 @@ function kanjiView(it, done, actions) {
   else if (Q.mode === 'ksym') prompt = `<section class="kp kbig"><div class="bigk${[...it.showKanji].length > 1 ? ' wk' : ''}" style="--n:${[...it.showKanji].length}">${esc(it.showKanji)}</div><div class="krow">${inp}${say}</div>${reveal}</section>`;
   else prompt = `<section class="kp"><div class="krow"><button class="btn primary klisten" id="x-play" aria-label="${esc(t('play'))}">${IC.play}<span>${esc(t(Q.played ? 'replay' : 'play'))}</span></button>${inp}</div>${reveal}</section>`;
   const fb = `<div class="fbslot" id="x-fb">${Q.msg ? `<div class="fb ${Q.msg.type}">${Q.msg.lines.map(esc).join('<br>')}</div>` + fixHTML(Q.cellFb, lang()) : ''}</div>`;
-  const tools = it.pad && !done && Q.phase !== 'bad' ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button>${eraseBtn(esc(t('eraser')))}<button class="icon-btn" id="x-model" aria-label="${esc(t('model'))}">${IC.eye}</button>` : '';
+  const tools = it.pad && !done && Q.phase !== 'bad' ? `<button class="icon-btn" id="x-clear" aria-label="${esc(t('clearAll'))}">${IC.clear}</button><button class="icon-btn" id="x-undo" aria-label="${esc(t('undo'))}">${IC.undo}</button>${eraseBtn(esc(t('eraser')))}${Q.test ? '' : `<button class="icon-btn" id="x-model" aria-label="${esc(t('model'))}">${IC.eye}</button>`}` : '';
   const bar = `<div class="kbar">${tools}${actions.replace(/<button class="btn" id="x-say">[\s\S]*?<\/button>/, '')}</div>`;
-  return kanjiHead() + `<div class="kq ${it.pad ? 'haspad' : 'nopad'}" id="x-kq">
+  return (Q.test ? testHead() : kanjiHead()) + `<div class="kq ${it.pad ? 'haspad' : 'nopad'}" id="x-kq">
     <div class="kside">${prompt}${fb}</div>
     ${it.pad ? `<div class="kmain"><div class="kslot" id="x-padwrap"><canvas class="pad" id="x-pad" aria-label="Foglio"></canvas></div>${bar}</div>` : `<div class="kmain">${bar}</div>`}
   </div>`;
@@ -295,6 +322,7 @@ addEventListener('resize', () => {
   rzT = setTimeout(() => { if (Q && Q.rerender) { Q.keepStrokes = true; Q.rerender(); } }, 150);
 });
 function wireHead(app) {
+  if (Q.test) { $('#x-back').onclick = () => { stopSpeech(); const T = Q.test; Q = null; pad = null; T.back(); }; return; }
   $('#x-back').onclick = () => { stopSpeech(); const g = Q.go, sc = Q.script; if (Q.n) toast(`${Q.ok}/${Q.n} ${t('ok')}`); Q = null; pad = null; g(sc === 'kanji' ? 'kanjiHome' : 'section', { script: sc }); };
   $$('[data-mode]').forEach(b => (b.onclick = () => { if (b.dataset.mode === Q.mode) return; stopSpeech(); Q.mode = b.dataset.mode; setUi(`${Q.script}.${Q.kind}`, Q.mode); Q.played = false; nextItem(); renderExercise(app); }));
 }
@@ -356,7 +384,7 @@ function doCheck() {
     finish(!Q.miss);
   } else {
     Q.miss = true;
-    if (!Q.recorded) { record(Q.statKey, false); Q.recorded = true; Q.n++; dealAgain(Q.deck, Q.dealKey); }
+    if (!Q.recorded) { record(Q.statKey, false); Q.recorded = true; Q.n++; if (Q.deck) dealAgain(Q.deck, Q.dealKey); }
     Q.msg = { type: 'bad', lines }; Q.phase = 'bad';
   }
   Q.keepStrokes = true;
