@@ -333,6 +333,7 @@ function settings(app) {
   const A = window.JCA_AUTH;
   app.innerHTML = `<div class="narrow">${top(esc(t('settings')))}
   <div class="list">
+    ${li(lang() === 'ja' ? 'アップデート' : 'Aggiorna app', lang() === 'ja' ? '' : 'Scarica subito l’ultima versione (come Ctrl+R)', `<button class="btn primary" id="s-upd">${esc(lang() === 'ja' ? 'こうしん' : 'Aggiorna')}</button>`)}
     ${li(t('sTheme'), '', seg('theme', [['light', t('themeLight')], ['dark', t('themeDark')]], st.theme))}
     ${li(t('sLang'), '', seg('lang', [['it', 'Italiano'], ['ja', '日本語']], st.lang))}
     ${li(t('sLevel'), t('sLevelSub'), seg('level', [['easy', t('easy')], ['normal', t('normal')]], st.level))}
@@ -356,11 +357,20 @@ function settings(app) {
   }));
   $('#s-pen').onclick = () => { device.pencilOnly = !device.pencilOnly; device.penSeen = true; saveDevice(); render(); };
   $('#s-test').onclick = () => speak('こんにちは');
+  $('#s-upd').onclick = hardReload;
   $('#s-mic').onclick = () => go('micdiag', { ret: view.ret });
   const ac = $('#s-acc'); if (ac) ac.onclick = () => (A.email ? A.signOut() : A.show());
   $('#s-reset').onclick = () => { if (!view.confirm) { view.confirm = true; render(); return; } resetAll(); toast(t('resetDone')); go('home'); };
 }
 
+// "Aggiorna": come Ctrl+R senza cache. Toglie service worker e cache dell'app (i progressi restano: sono nel salvataggio e nell'account).
+export async function hardReload() {
+  const b = $('#s-upd'); if (b) { b.disabled = true; b.textContent = '…'; }
+  try { saveNow(); } catch (e) {}
+  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
+  try { if (window.caches) for (const k of await caches.keys()) if (!k.startsWith('jca-asr')) await caches.delete(k); } catch (e) {}
+  location.replace(location.pathname + '?r=' + Date.now());
+}
 export function applyTheme() {
   const th = S.settings.theme;
   if (th === 'light' || th === 'dark') document.documentElement.setAttribute('data-theme', th);
