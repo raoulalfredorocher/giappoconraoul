@@ -144,6 +144,14 @@ async function koSec(page, nGood, shot) {
     ok(!page.errs.length, `nessun errore JS ${page.errs.join(' | ')}`);
     await page.context().close();
   }
+  // 1b) righe con combinazioni scelte: nel test solo simboli singoli
+  {
+    const page = await newPage(browser, { width: 390, height: 844 }, () => { const S = window.JCA.S(); S.sel.hira.rows = ['a', 'ka', 'yoon', 'ba']; S.sel.kata.rows = []; S.sel.kanji.list = []; });
+    await openCal(page); await tap(page, '#c-new');
+    const h = await drawSec(page, 'hiragana', false);
+    ok(h.length === 5 && h.every(c => [...c].length === 1 && 'あいうえおかきくけこばびぶべぼ'.includes(c)), `hiragana con combinazioni scelte: solo simboli singoli delle righe scelte (${h.join(' ')})`);
+    await page.context().close();
+  }
   // 2) niente kanji scelti e niente righe katakana: sezioni saltate senza bloccare; interrompere non salva
   {
     const page = await newPage(browser, { width: 390, height: 844 }, () => { const S = window.JCA.S(); S.sel.kata.rows = []; S.sel.kanji.list = []; });

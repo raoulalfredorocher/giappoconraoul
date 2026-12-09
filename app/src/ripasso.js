@@ -83,7 +83,9 @@ async function drawSection(ctx, script, mode, none) {
     try { await loadExtraStrokes(); } catch (e) {}
     if (!T) return;
   }
-  const pool = testPool(script, mode);
+  let pool = testPool(script, mode);
+  // kana: solo simboli singoli delle righe scelte (niente combinazioni tipo びゅ, りょ)
+  if (script !== 'kanji') { const single = pool.filter(p => p.c && [...p.c].length === 1); if (single.length) pool = single; }
   if (!pool.length) { toast(none); ctx.end(null); return; }
   const items = pickN('rip.' + script, pool, N, x => x.key, x => x.key + '|' + mode);
   startTest(script, { mode, items, title: ctx.title, top: ctx.top, back: ctx.back, end: ctx.end }, go);
