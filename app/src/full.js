@@ -8,7 +8,9 @@ import { startRead } from './lettura.js';
 import { STRUCT } from './struct.js';
 import { DIALOGHI } from './dialog.js';
 import { openSheets, openPdf } from './foglio.js';
+import { RIPASSO } from './ripasso.js';
 export const FULL = [
+  RIPASSO,
   WRITING,
   { id: 'listen', k: '聞', it: 'Listening', ja: '聞く', items: [
     { id: 'lja', k: 'あ', it: 'Ascolta e scrivi in giapponese', sub: 'A mano', start: go => startListen(go, 'ja') },

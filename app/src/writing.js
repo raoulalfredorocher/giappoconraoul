@@ -53,8 +53,15 @@ export function splitLines(words, L) {
 // ---- Scrivi ----
 let W = null;
 function nextW() {
+  if (W.test) { Object.assign(W, { f: W.test.f, phase: 'draw', miss: false, recorded: false, msg: null, ghost: false, keep: null }); return; }
   const f = deal('frase.scrivi', FRASI.map(x => ({ key: 'frase:' + x.id, f: x })), p => p.key, p => p.key + '|scrivi').f;
   Object.assign(W, { f, phase: 'draw', miss: false, recorded: false, msg: null, ghost: false, keep: null });
+}
+// test (Ripasso): { f: {id, it, w, ja, ro}, title, top(): html, back(), end({ ok, n }) }
+export function startWriteTest(test, go) {
+  W = { go, recent: [], ok: 0, n: 0, test };
+  nextW();
+  go('fx', { render: renderW, leave: () => { stopSpeech(); W = null; } });
 }
 export function startWrite(go) {
   W = { go, recent: [], ok: 0, n: 0 };
@@ -77,14 +84,14 @@ function renderW(app) {
   const reveal = done ? `<div class="wr-sol"><div class="wr-ja" lang="ja">${esc(f.ja)}</div><div class="wr-kana" lang="ja">${esc(f.w.join(' '))}</div><div class="wr-ro">${esc(f.ro)}</div></div>` : '';
   const sec = done ? `<button class="btn" id="w-say">${IC.sound}<span>${esc(tw('listen'))}</span></button>`
     : bad ? `<button class="btn" id="w-skip">${esc(tw('skip'))}</button>`
-    : `<button class="icon-btn" id="w-clear" aria-label="${esc(tw('clear'))}">${IC.clear}</button><button class="icon-btn" id="w-undo" aria-label="${esc(tw('undo'))}">${IC.undo}</button>${eraseBtn(lang() === 'ja' ? 'けしゴム' : 'Gomma')}<button class="btn" id="w-model">${IC.eye}<span>${esc(tw('model'))}</span></button>`;
+    : `<button class="icon-btn" id="w-clear" aria-label="${esc(tw('clear'))}">${IC.clear}</button><button class="icon-btn" id="w-undo" aria-label="${esc(tw('undo'))}">${IC.undo}</button>${eraseBtn(lang() === 'ja' ? 'けしゴム' : 'Gomma')}${W.test ? '' : `<button class="btn" id="w-model">${IC.eye}<span>${esc(tw('model'))}</span></button>`}`;
   const pri = done ? `<button class="btn primary" id="w-next">${esc(tw('next'))} ${IC.next}</button>`
     : bad ? `<button class="btn primary" id="w-retry">${esc(tw('retry'))}</button>`
     : `<button class="btn primary" id="w-check">${IC.check} ${esc(tw('check'))}</button>`;
-  app.innerHTML = `<div class="wr" style="--W:${cw}px">
+  app.innerHTML = `${W.test ? W.test.top() : ''}<div class="wr" style="--W:${cw}px">
     <div class="exbar"><button class="icon-btn" id="w-back" aria-label="back">${IC.back}</button>
-      <div class="tabs one"><button aria-selected="true">${esc(tw('write'))}</button></div>
-      <span class="count"><span class="c-ok">✓ ${W.ok}</span><span class="c-bad">✗ ${W.n - W.ok}</span></span></div>
+      ${W.test ? `<div class="ttitle"><b>${esc(W.test.title)}</b><span>${esc(W.test.sub || '')}</span></div>` : `<div class="tabs one"><button aria-selected="true">${esc(tw('write'))}</button></div>`}
+      <span class="count"><span class="c-ok">✓ ${W.ok + (W.test ? W.test.ok0 || 0 : 0)}</span><span class="c-bad">✗ ${W.n - W.ok + (W.test ? (W.test.n0 || 0) - (W.test.ok0 || 0) : 0)}</span></span></div>
     <section class="prompt wr-p"><div class="wr-it">${esc(f.it)}</div>${done ? reveal : `<div class="ask">${esc(tw('ask'))}</div>`}</section>
     <div class="fbslot" id="w-fb">${W.msg ? `<div class="fb ${W.msg.type}">${W.msg.lines.map(esc).join('<br>')}</div>` + fixHTML((W.keep || []).flatMap(k => k.cellFb || []), lang()) : ''}</div>
     <div class="wr-pads">${lines.map((l, i) => `<canvas class="pad wr-pad" id="w-pad${i}" aria-label="${esc(tw('line'))} ${i + 1}"></canvas>`).join('')}</div>
@@ -104,7 +111,8 @@ function renderW(app) {
   });
   W.keep = null;
   const keepAll = () => (W.keep = W.pads.map(p => ({ strokes: p.strokes, cellFb: p.cellFb, order: p.order })));
-  $('#w-back').onclick = () => { const g = W.go; if (W.n) toast(`${W.ok}/${W.n} ✓`); g(...BACK); };
+  if (W.test) $('#w-back').onclick = () => { stopSpeech(); const T = W.test; W = null; T.back(); };
+  else $('#w-back').onclick = () => { const g = W.go; if (W.n) toast(`${W.ok}/${W.n} ✓`); g(...BACK); };
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
   on('#w-clear', () => { W.pads.forEach(p => p.clear()); });
   on('#w-undo', () => { const p = W.pads[W.last ?? W.pads.length - 1] || W.pads[0]; if (p.strokes.length) p.undo(); else { const q = [...W.pads].reverse().find(x => x.strokes.length); if (q) q.undo(); } });
@@ -112,7 +120,7 @@ function renderW(app) {
   on('#w-check', () => doCheckW(app));
   on('#w-retry', () => { W.phase = 'draw'; W.msg = null; W.pads.forEach(p => { if (p.cellFb.some(c => c && c.state === 'bad')) p.clear(); }); keepAll(); renderW(app); });
   on('#w-skip', () => { finishW(false); keepAll(); renderW(app); });
-  on('#w-next', () => { stopSpeech(); nextW(); renderW(app); });
+  on('#w-next', () => { stopSpeech(); if (W.test) { const T = W.test, r = { ok: W.ok, n: W.n }; W = null; T.end(r); return; } nextW(); renderW(app); });
   on('#w-say', () => speak(f.ja));
 }
 function variants(c) { return [...new Set([c, toHira(c), toKata(c)])].filter(hasTpl); }

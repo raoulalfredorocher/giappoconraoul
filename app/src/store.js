@@ -14,6 +14,7 @@ function fresh() {
     ui: { t: 0 },
     stats: {},
     decks: {},
+    tests: [], // Ripasso: { t, d: 'AAAA-MM-GG', v: voto 1-10, ok, n, p: [{ id, ok, n } | { id, skip: 1 }] }
   };
 }
 function migrate(s) {
@@ -28,6 +29,7 @@ function migrate(s) {
   s.ui = { ...f.ui, ...(s.ui || {}) };
   s.stats = s.stats || {};
   s.decks = s.decks && typeof s.decks === 'object' ? s.decks : {};
+  s.tests = Array.isArray(s.tests) ? s.tests : [];
   return s;
 }
 // Dalla vecchia app "Hiragana a mano": righe sbloccate e impostazioni
@@ -94,6 +96,8 @@ export function setRows(script, rows) { S.sel[script] = { rows: [...new Set(rows
 // kanji scelti nell'Alfabeto Kanji (solo questi negli esercizi)
 export function setKanjiSel(list) { S.sel.kanji = { list: [...new Set(list)], t: Date.now() }; save(true); }
 export function setSetting(k, v) { S.settings[k] = v; S.settings.t = Date.now(); save(true); }
+// Ripasso: un test finito resta nello storico (unione per data, mai sovrascritto da un altro dispositivo)
+export function addTest(rec) { S.tests.push(rec); save(true); }
 export function setUi(k, v) { S.ui[k] = v; S.ui.t = Date.now(); save(false); }
 
 function merge(a, b) { // a = locale, b = remoto
@@ -103,6 +107,7 @@ function merge(a, b) { // a = locale, b = remoto
   if (b.ui && (b.ui.t || 0) > (m.ui.t || 0)) m.ui = { ...b.ui };
   for (const [k, v] of Object.entries(b.stats || {})) { const l = m.stats[k]; if (!l || (v.n || 0) > (l.n || 0) || ((v.n || 0) === (l.n || 0) && (v.last || 0) > (l.last || 0))) m.stats[k] = v; }
   for (const [k, v] of Object.entries(b.decks || {})) { const l = m.decks[k]; if (!l || (v.t || 0) > (l.t || 0)) m.decks[k] = v; }
+  { const have = new Set(m.tests.map(x => x.t)); for (const x of (b.tests || [])) if (x && !have.has(x.t)) m.tests.push(x); m.tests.sort((x, y) => x.t - y.t); }
   m.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
   return m;
 }
@@ -142,7 +147,7 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 export function connect(db) { DB = db; return pull(); }
 export function disconnect() { DB = null; sync.state = 'local'; }
 export function connected() { return !!DB; }
-export function resetAll() { const keep = { settings: S.settings, sel: S.sel }; S = fresh(); S.settings = keep.settings; S.sel = keep.sel; save(true); }
+export function resetAll() { const keep = { settings: S.settings, sel: S.sel, tests: S.tests }; S = fresh(); S.settings = keep.settings; S.sel = keep.sel; S.tests = keep.tests; save(true); }
 
 // Alla chiusura o quando l'app va in background: scrive tutto subito
 function flush() { writeLocal(); if (DB && (pushTimer || again)) push(); }
