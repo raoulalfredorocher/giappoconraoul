@@ -176,18 +176,18 @@ const pctSubs = new Set();
 function loadScript(src) {
   return new Promise((res, rej) => { if (window.ort) return res(); const s = document.createElement('script'); s.src = src; s.onload = () => res(); s.onerror = () => rej(new Error('script ' + src)); document.head.appendChild(s); });
 }
-async function fetchCached(url, onBytes) {
+// scrive un pezzo del modello direttamente nel buffer finale (niente copie intermedie da centinaia di MB su iPhone)
+async function fetchInto(url, all, off, onBytes) {
   let cache = null; try { cache = await caches.open('jca-asr-1'); } catch (e) {}
-  if (cache) { const hit = await cache.match(url); if (hit) { const b = await hit.arrayBuffer(); onBytes(b.byteLength); return b; } }
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
-  let buf;
+  const hit = cache ? await cache.match(url) : null;
+  const r = hit || await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  let n = 0;
   if (r.body && r.body.getReader) {
-    const rd = r.body.getReader(), parts = []; let n = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(value.length); }
-    const u = new Uint8Array(n); let o = 0; for (const p of parts) { u.set(p, o); o += p.length; } buf = u.buffer;
-  } else { buf = await r.arrayBuffer(); onBytes(buf.byteLength); }
-  if (cache) try { await cache.put(url, new Response(buf.slice(0))); } catch (e) { dlog('cache:err', e && e.name); }
-  return buf;
+    const rd = r.body.getReader();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; all.set(value, off + n); n += value.length; onBytes(value.length); }
+  } else { const b = new Uint8Array(await r.arrayBuffer()); all.set(b, off); n = b.length; onBytes(n); }
+  if (!hit && cache) try { await cache.put(url, new Response(all.slice(off, off + n))); } catch (e) { dlog('cache:err', e && e.name); }
+  return n;
 }
 export function preload() {
   if (model) return Promise.resolve(model);
@@ -204,10 +204,8 @@ export function preload() {
     ort.env.wasm.numThreads = 1;
     let got = 0;
     const bump = n => { got += n; const p = Math.min(99, Math.floor((got / man.size) * 100)); if (p !== loadPct) { loadPct = p; for (const f of pctSubs) try { f(p); } catch (e) {} } };
-    const bufs = [];
-    for (const p of man.parts) bufs.push(await fetchCached(BASE + p, bump));
-    const all = new Uint8Array(man.size); let o = 0; for (const b of bufs) { all.set(new Uint8Array(b), o); o += b.byteLength; }
-    bufs.length = 0;
+    const all = new Uint8Array(man.size); let o = 0;
+    for (const p of man.parts) o += await fetchInto(BASE + p, all, o, bump);
     const sess = await ort.InferenceSession.create(all, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
     const meta = await metaP;
     model = { ort, sess, meta, vocab: new Map(meta.tokens.map((t, i) => [t, i])), negMean: Float32Array.from(meta.negMean), invStd: Float32Array.from(meta.invStd) };

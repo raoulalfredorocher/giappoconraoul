@@ -77,20 +77,31 @@ async function push() {
   if (!DB) return;
   if (pushing) { again = true; return; }
   pushing = true; clearTimeout(pushTimer); pushTimer = null;
-  try { await DB.set({ json: JSON.stringify(S), updatedAt: S.updatedAt }); sync.state = 'ok'; }
-  catch (e) { sync.state = 'err'; }
+  try { await DB.set({ json: JSON.stringify(S), updatedAt: S.updatedAt }); sync.state = 'ok'; retryMs = 0; }
+  catch (e) { sync.state = 'err'; retryLater(); }
   pushing = false;
   if (again) { again = false; push(); }
 }
+// salvataggio sull'account non riuscito (rete assente): si ritenta da soli, 15 s poi sempre più piano (max 2 min), e al ritorno della rete
+let retryMs = 0, retryTimer = null;
+function retryLater() {
+  if (!DB || retryTimer) return;
+  retryMs = Math.min(120e3, retryMs ? retryMs * 2 : 15e3);
+  retryTimer = setTimeout(() => { retryTimer = null; push(); }, retryMs);
+}
+addEventListener('online', () => { if (DB && sync.state === 'err') { clearTimeout(retryTimer); retryTimer = null; push(); } });
 function schedulePush(now) {
   if (!DB) return;
   if (now) { push(); return; }
   clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500);
 }
 // salva: locale subito; remoto subito per scelte importanti (righe, impostazioni), con calma per le statistiche
+// statistiche e mazzi (a ogni domanda): scrittura locale raggruppata in 400 ms; flush() scrive comunque alla chiusura
+let localTimer = null;
 export function save(important = false) {
   S.updatedAt = Date.now();
-  writeLocal();
+  if (important) { clearTimeout(localTimer); localTimer = null; writeLocal(); }
+  else if (!localTimer) localTimer = setTimeout(() => { localTimer = null; writeLocal(); }, 400);
   schedulePush(important);
 }
 export function setRows(script, rows) { S.sel[script] = { rows: [...new Set(rows)], t: Date.now() }; save(true); }
@@ -153,7 +164,7 @@ export function connected() { return !!DB; }
 export function resetAll() { const keep = { settings: S.settings, sel: S.sel, tests: S.tests }; S = fresh(); S.settings = keep.settings; S.sel = keep.sel; S.tests = keep.tests; S.resetAt = Date.now(); save(true); }
 
 // Alla chiusura o quando l'app va in background: scrive tutto subito
-function flush() { writeLocal(); if (DB && (pushTimer || again)) push(); }
+function flush() { clearTimeout(localTimer); localTimer = null; writeLocal(); if (DB && (pushTimer || again)) push(); }
 addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else pull(); });
 

@@ -1,6 +1,6 @@
 // Parla: l'app mostra un kana, una parola o un kanji; si legge a voce premendo il microfono.
 // Microfono: modulo unico voice-in.js (su iPhone/iPad riconoscimento sul dispositivo, su Chrome Web Speech).
-import { ROWS, WORDS, KANJI, KALL, KMAP, WALL, itemOf, romaji, rowOf } from './data.js';
+import { ROWS, WORDS, KANJI, KALL, KMAP, WALL, itemOf, romaji, rowOf, onKanjiData } from './data.js';
 import { S, record, deal, dealAgain, setUi } from './store.js';
 import { speak, stopSpeech } from './speech.js';
 import { listen, micEnter, micLeave, cancelListen, micOk } from './voice-in.js';
@@ -8,7 +8,7 @@ import { lang } from './i18n.js';
 import { $, $$, esc, IC, toast } from './ui.js';
 import { matches, addReadings } from './talkmatch.js';
 
-addReadings(KALL); addReadings(WALL);
+onKanjiData(() => { addReadings(KALL); addReadings(WALL); });
 
 const TX = {
   it: { talk: 'Parla', talkSub: 'Leggi ad alta voce', letters: 'Lettere', words: 'Parole', tap: 'Tocca e leggi', listening: 'Ti ascolto…', ok: 'Giusto!',

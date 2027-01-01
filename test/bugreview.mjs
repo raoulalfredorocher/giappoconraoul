@@ -32,7 +32,10 @@ function bundle(name, code) {
     '--inject:' + path.join(dir, 'stub.js'), '--outfile=' + out, '--log-level=error'], { stdio: 'inherit' });
   return import(pathToFileURL(out).href);
 }
-const L = await bundle('lib', `export { meaningOk } from ${JSON.stringify(path.join(SRC, 'exercise.js'))};`);
+const L = await bundle('lib', `export { meaningOk } from ${JSON.stringify(path.join(SRC, 'exercise.js'))}; export { loadKanjiData } from ${JSON.stringify(path.join(SRC, 'data.js'))};`);
+// il dizionario kanji/parole è un file a parte: fetch finta che legge i file del repo
+globalThis.fetch = async u => ({ ok: true, json: async () => JSON.parse(readFileSync(path.join(ROOT, String(u).split('?')[0]), 'utf8')) });
+await L.loadKanjiData();
 const ST = await bundle('store', `export * from ${JSON.stringify(path.join(SRC, 'store.js'))};`);
 
 // ---- BUG-01: significati fatti solo di articoli/preposizioni ----

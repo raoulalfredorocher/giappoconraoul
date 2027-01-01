@@ -101,7 +101,7 @@ function draw() {
   const pk = $('#kc-pick', ov); if (pk) pk.onclick = () => {
     const c = pk.dataset.c, cur = S.sel.kanji.list.slice(), i = cur.indexOf(c);
     if (i >= 0) cur.splice(i, 1); else cur.push(c);
-    setKanjiSel(cur); pk.setAttribute('aria-checked', i < 0); if (i < 0) loadExtraStrokes();
+    setKanjiSel(cur); pk.setAttribute('aria-checked', i < 0); if (i < 0) loadExtraStrokes([c]);
   };
   if (p.k) strokes(p.k);
   box.scrollTop = 0;
@@ -133,7 +133,7 @@ function kanjiHTML(p) {
 // tratti KanjiVG animati in ordine; tocca per rivederli
 function strokes(ch) {
   const el = $('#kc-svg', ov); if (!el) return;
-  if (!hasTpl(ch)) { loadExtraStrokes().then(ok => { if (ok && hasTpl(ch) && ov && stack[stack.length - 1].k === ch) draw(); }); return; }
+  if (!hasTpl(ch)) { loadExtraStrokes([ch]).then(ok => { if (ok && hasTpl(ch) && ov && stack[stack.length - 1].k === ch) draw(); }); return; }
   const d = tpl(ch).d, T = 0.35;
   el.innerHTML = `<svg viewBox="0 0 109 109" aria-label="${esc(ch)}"><g class="gh">${d.map(x => `<path d="${x}"/>`).join('')}</g><g class="an">${d.map((x, i) => `<path d="${x}" pathLength="1" style="animation-delay:${(i * T).toFixed(2)}s"/>`).join('')}</g></svg>`;
   el.onclick = () => { const g = $('.an', el); const c = g.cloneNode(true); g.replaceWith(c); };

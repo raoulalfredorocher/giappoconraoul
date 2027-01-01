@@ -5,7 +5,9 @@ import { device, saveDevice } from './store.js';
 import { toolMode, toggleTool, onTool, eraseStrokes, isEraserEvent, TapDetector } from './tool.js';
 
 const U = 109;
-const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+// colori del tema: letti una volta per disegno (draw azzera la cache), non una per tratto
+let cssC = null;
+const css = v => { if (!cssC) cssC = {}; return v in cssC ? cssC[v] : (cssC[v] = getComputedStyle(document.documentElement).getPropertyValue(v).trim()); };
 
 export class Pad {
   constructor(canvas, n = 1, { onPen, onChange } = {}) {
@@ -44,7 +46,7 @@ export class Pad {
     });
     canvas.addEventListener('pointermove', e => {
       if (e.pointerId !== this.active) { // Pencil sospesa sopra il foglio: mostra dove cancella
-        if (this.active === null && e.pointerType !== 'touch' && toolMode() === 'eraser') { const p = pt(e); this.cursor = { p, r: ER * this.kpx }; this.draw(); }
+        if (this.active === null && e.pointerType !== 'touch' && toolMode() === 'eraser') { const p = pt(e); this.cursor = { p, r: ER * this.kpx }; this.drawSoon(); }
         return;
       }
       e.preventDefault();
@@ -52,10 +54,10 @@ export class Pad {
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
       if (this.erasing) {
         for (const ev of (evs.length ? evs : [e])) { const p = pt(ev); erase(p, this.erasing.last); this.erasing.last = p; }
-        this.cursor = { p: this.erasing.last, r: ER * this.kpx }; this.draw(); return;
+        this.cursor = { p: this.erasing.last, r: ER * this.kpx }; this.drawSoon(); return;
       }
       for (const ev of (evs.length ? evs : [e])) this.cur.push(pt(ev));
-      this.draw();
+      this.drawSoon(); // un solo disegno per frame anche con la Pencil a 240 Hz
     });
     const end = e => {
       if (e.pointerId !== this.active) return;
@@ -165,7 +167,10 @@ export class Pad {
   }
   stopAnim() { if (this.anim) { cancelAnimationFrame(this.anim.raf); this.anim = null; } }
 
+  drawSoon() { if (!this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this.draw(); }); }
   draw() {
+    if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; }
+    cssC = null;
     const x = this.ctx; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, this.c.width, this.c.height);
     const k = this.c.width / (this.cols * U); x.setTransform(k, 0, 0, k, 0, 0);
     this.guides();

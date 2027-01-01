@@ -28,7 +28,7 @@ async function dev(browser, viewport) {
   return { ctx, page };
 }
 const first = page => page.evaluate(() => [...document.querySelectorAll('#ka-res [data-ch]')].map(b => b.dataset.ch).slice(0, 5));
-async function search(page, q) { await page.fill('#ka-q', q); await sleep(60); return first(page); }
+async function search(page, q) { await page.fill('#ka-q', q); await sleep(250); /* la ricerca parte dopo 120 ms di pausa */ return first(page); }
 async function drawKanji(page, ch) {
   const box = await page.evaluate(() => { const c = document.querySelector('canvas.pad'); const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, cell: parseFloat(c.dataset.cell || r.width) }; });
   const strokes = await page.evaluate(ds => ds.map(d => {
@@ -85,7 +85,7 @@ async function drawKanji(page, ch) {
   ok(await page.evaluate(() => JSON.stringify(window.JCA.S().sel.kanji.list) === '["傘","山"]'), 'scelti 傘 e 山');
   await sleep(400);
   ok(remote.doc && JSON.parse(remote.doc.json).sel.kanji.list.length === 2, 'selezione salvata sull’account');
-  await page.fill('#ka-q', ''); await sleep(60);
+  await page.fill('#ka-q', ''); await sleep(250);
   ok(JSON.stringify(await first(page)) === '["傘","山"]', 'ricerca vuota: mostra i kanji scelti');
   await page.screenshot({ path: `${SHOTS}/ka-4-scelti-iphone.png` });
   await page.tap('[data-ch="傘"]'); await sleep(900);

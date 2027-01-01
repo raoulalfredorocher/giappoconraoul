@@ -28,9 +28,9 @@ async function dev(browser, viewport) {
   return { ctx, page };
 }
 const firstW = page => page.evaluate(() => [...document.querySelectorAll('#ka-res [data-w]')].map(b => b.dataset.w).slice(0, 5));
-const sw = async (page, q) => { await page.fill('#ka-q', q); await sleep(60); return firstW(page); };
+const sw = async (page, q) => { await page.fill('#ka-q', q); await sleep(250); /* la ricerca parte dopo 120 ms di pausa */ return firstW(page); };
 const first = page => page.evaluate(() => [...document.querySelectorAll('#ka-res [data-ch]')].map(b => b.dataset.ch).slice(0, 5));
-async function search(page, q) { await page.fill('#ka-q', q); await sleep(60); return first(page); }
+async function search(page, q) { await page.fill('#ka-q', q); await sleep(250); /* la ricerca parte dopo 120 ms di pausa */ return first(page); }
 async function drawWord(page, w) { const chars = [...w]; for (let i = 0; i < chars.length; i++) await drawKanji(page, chars[i], i); }
 async function drawKanji(page, ch, off = 0) {
   const box = await page.evaluate(() => { const c = document.querySelector('canvas.pad'); const r = c.getBoundingClientRect(); return { x: r.left, y: r.top, cell: parseFloat(c.dataset.cell || r.width) }; });
@@ -77,7 +77,7 @@ async function drawKanji(page, ch, off = 0) {
   await search(page, 'karera'); await page.tap('[data-pick="彼ら"]'); await sleep(100);
   await search(page, 'farfalla'); await page.tap('[data-pick="蝶"]'); await sleep(100);
   ok(await page.evaluate(() => window.JCA.S().sel.kanji.list.join(',') === '彼女,彼ら,蝶'), 'scelti 彼女, 彼ら, 蝶');
-  await page.fill('#ka-q', ''); await sleep(80);
+  await page.fill('#ka-q', ''); await sleep(250);
   ok(JSON.stringify(await firstW(page)) === '["彼女","彼ら"]' && (await first(page))[0] === '蝶', 'ricerca vuota: kanji e parole scelti');
   await page.screenshot({ path: `${SHOTS}/kw-3-scelti-iphone.png` });
   await page.tap('[data-w="彼女"]'); await sleep(150);

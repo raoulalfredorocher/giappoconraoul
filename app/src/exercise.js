@@ -1,7 +1,7 @@
 // Esercizi: Allenamento (lettere / audio), Vocabolario (scrittura / audio), Kanji (scrivi / simbolo / audio).
 import { eraseBtn } from './tool.js';
 import { fixHTML } from './fix.js';
-import { ROWS, WORDS, KANJI, KMAP, KALL, WALL, RO, romaji, roNorm, rowOf, homophones, itemOf } from './data.js';
+import { ROWS, WORDS, KANJI, KMAP, KALL, WALL, RO, romaji, roNorm, rowOf, homophones, itemOf, kanjiReady } from './data.js';
 import { S, device, record, deal, dealAgain, stat, setUi } from './store.js';
 import { check, hasTpl, loadExtraStrokes, needStrokes, canWrite } from './recog.js';
 import { Pad, fitPad } from './pad.js';
@@ -93,7 +93,7 @@ export function startExercise(script, kind, go) {
   // kanji fuori da "Kanji principali": prima i loro tratti
   if (script === 'kanji' && needStrokes(S.sel.kanji.list)) {
     const q = Q; Q.item = null; Q.loading = true; go('ex');
-    loadExtraStrokes().then(() => { if (Q !== q) return; q.loading = false; nextItem(); if (q.rerender) q.rerender(); else go('ex'); });
+    loadExtraStrokes(S.sel.kanji.list).then(() => { if (Q !== q) return; q.loading = false; nextItem(); if (q.rerender) q.rerender(); else go('ex'); });
     return;
   }
   nextItem();
@@ -343,7 +343,7 @@ function itNorm(s) {
 const altsOf = it => String(it || '').replace(/\([^)]*\)/g, '').split(/[,;/]| o /).map(itNorm).filter(Boolean);
 // significati di tutti i kanji e le parole: un "refuso" che è un'altra parola vera non vale
 let KNOWN = null;
-const known = () => KNOWN || (KNOWN = new Set([...KALL, ...WALL].flatMap(k => altsOf(k.it))));
+const known = () => { if (KNOWN) return KNOWN; const s = new Set([...KALL, ...WALL].flatMap(k => altsOf(k.it))); if (kanjiReady()) KNOWN = s; return s; }; // si fissa solo a dizionario caricato
 function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = [...Array(n + 1).keys()]; for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
 export function meaningOk(ans, it) {
   const x = itNorm(ans); if (!x) return false;
