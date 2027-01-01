@@ -14,6 +14,7 @@ function fresh() {
     ui: { t: 0 },
     stats: {},
     decks: {},
+    resetAt: 0, // "Azzera le statistiche": statistiche e mazzi più vecchi di questa data non tornano da altri dispositivi
     tests: [], // Ripasso: { t, d: 'AAAA-MM-GG', v: voto 1-10, ok, n, p: [{ id, ok, n } | { id, skip: 1 }] }
   };
 }
@@ -105,8 +106,10 @@ function merge(a, b) { // a = locale, b = remoto
   if ((b.settings && b.settings.t || 0) > (m.settings.t || 0)) m.settings = { ...m.settings, ...b.settings };
   for (const k of ['hira', 'kata', 'kanji']) if (b.sel && b.sel[k] && (b.sel[k].t || 0) > (m.sel[k].t || 0)) m.sel[k] = { ...b.sel[k] };
   if (b.ui && (b.ui.t || 0) > (m.ui.t || 0)) m.ui = { ...b.ui };
-  for (const [k, v] of Object.entries(b.stats || {})) { const l = m.stats[k]; if (!l || (v.n || 0) > (l.n || 0) || ((v.n || 0) === (l.n || 0) && (v.last || 0) > (l.last || 0))) m.stats[k] = v; }
-  for (const [k, v] of Object.entries(b.decks || {})) { const l = m.decks[k]; if (!l || (v.t || 0) > (l.t || 0)) m.decks[k] = v; }
+  const rA = a.resetAt || 0, rB = b.resetAt || 0; m.resetAt = Math.max(rA, rB);
+  if (rB > rA) { for (const k of Object.keys(m.stats)) if ((m.stats[k].last || 0) <= rB) delete m.stats[k]; for (const k of Object.keys(m.decks)) if ((m.decks[k].t || 0) <= rB) delete m.decks[k]; }
+  for (const [k, v] of Object.entries(b.stats || {})) { if ((v.last || 0) <= m.resetAt) continue; const l = m.stats[k]; if (!l || (v.n || 0) > (l.n || 0) || ((v.n || 0) === (l.n || 0) && (v.last || 0) > (l.last || 0))) m.stats[k] = v; }
+  for (const [k, v] of Object.entries(b.decks || {})) { if ((v.t || 0) <= m.resetAt) continue; const l = m.decks[k]; if (!l || (v.t || 0) > (l.t || 0)) m.decks[k] = v; }
   { const have = new Set(m.tests.map(x => x.t)); for (const x of (b.tests || [])) if (x && !have.has(x.t)) m.tests.push(x); m.tests.sort((x, y) => x.t - y.t); }
   m.updatedAt = Math.max(a.updatedAt || 0, b.updatedAt || 0);
   return m;
@@ -147,7 +150,7 @@ try { navigator.storage && navigator.storage.persist && navigator.storage.persis
 export function connect(db) { DB = db; return pull(); }
 export function disconnect() { DB = null; sync.state = 'local'; }
 export function connected() { return !!DB; }
-export function resetAll() { const keep = { settings: S.settings, sel: S.sel, tests: S.tests }; S = fresh(); S.settings = keep.settings; S.sel = keep.sel; S.tests = keep.tests; save(true); }
+export function resetAll() { const keep = { settings: S.settings, sel: S.sel, tests: S.tests }; S = fresh(); S.settings = keep.settings; S.sel = keep.sel; S.tests = keep.tests; S.resetAt = Date.now(); save(true); }
 
 // Alla chiusura o quando l'app va in background: scrive tutto subito
 function flush() { writeLocal(); if (DB && (pushTimer || again)) push(); }
