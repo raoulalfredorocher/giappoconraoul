@@ -73,15 +73,16 @@ function renderList(app) {
   if (!L) return; lastApp = app; style();
   const items = FS.sheets();
   const card = m => {
-    const th = L.thumbs[m.id] || FS.localThumb(m.id);
+    const th0 = L.thumbs[m.id] || FS.localThumb(m.id), th = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(th0) ? th0 : '';
+    const id = esc(m.id);
     const body = L.confirm === m.id
-      ? `<div class="fg-act"><span class="fg-q">${esc(tx('sure'))}</span><button class="btn fg-no" data-id="${m.id}">${esc(tx('no'))}</button><button class="btn fg-yes" data-id="${m.id}">${esc(tx('yes'))}</button></div>`
+      ? `<div class="fg-act"><span class="fg-q">${esc(tx('sure'))}</span><button class="btn fg-no" data-id="${id}">${esc(tx('no'))}</button><button class="btn fg-yes" data-id="${id}">${esc(tx('yes'))}</button></div>`
       : L.menu === m.id
-        ? `<div class="fg-act"><button class="btn fg-ren" data-id="${m.id}">${esc(tx('rename'))}</button><button class="btn fg-del" data-id="${m.id}">${esc(tx('del'))}</button></div>`
+        ? `<div class="fg-act"><button class="btn fg-ren" data-id="${id}">${esc(tx('rename'))}</button><button class="btn fg-del" data-id="${id}">${esc(tx('del'))}</button></div>`
         : `<div class="fg-meta">${L.renaming === m.id ? `<input class="fg-in" id="fg-in" maxlength="60" value="${esc(m.name)}" aria-label="${esc(tx('rename'))}">` : `<span class="nm">${esc(m.name)}</span>`}<span class="dt">${esc(fmtDate(m.t))}</span></div>`;
-    return `<div class="fg-card" data-id="${m.id}">
-      <button class="fg-th" data-id="${m.id}" aria-label="${esc(m.name)}">${th ? `<img src="${th}" alt="">` : ''}</button>
-      <div class="fg-row">${body}<button class="icon-btn plain fg-more" data-id="${m.id}" aria-label="${esc(tx('more'))}">${L.menu === m.id || L.confirm === m.id ? IC.close : ICP.more}</button></div>
+    return `<div class="fg-card" data-id="${id}">
+      <button class="fg-th" data-id="${id}" aria-label="${esc(m.name)}">${th ? `<img src="${th}" alt="">` : ''}</button>
+      <div class="fg-row">${body}<button class="icon-btn plain fg-more" data-id="${id}" aria-label="${esc(tx('more'))}">${L.menu === m.id || L.confirm === m.id ? IC.close : ICP.more}</button></div>
     </div>`;
   };
   app.innerHTML = `<div class="fg-list">
