@@ -1,3 +1,5 @@
+// Anti-clickjacking: l'app non si apre dentro un iframe di un altro sito.
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.self.location.href; } catch (e) {} }
 // Configurazione web di Firebase (non è un segreto: serve al browser; i dati sono protetti dalle regole Firestore).
 // Se è null l'app funziona senza account, con i progressi solo sul dispositivo.
 window.HIRA_FIREBASE = {

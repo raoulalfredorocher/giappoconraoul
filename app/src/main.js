@@ -41,3 +41,6 @@ checkUpdate();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 addEventListener('pageshow', e => { if (e.persisted) checkUpdate(); });
 setInterval(checkUpdate, 10 * 60e3);
+
+// service worker (prima era uno script inline in index.html)
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
