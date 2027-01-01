@@ -5,7 +5,7 @@ if(cfg&&cfg.apiKey){
   const V='https://www.gstatic.com/firebasejs/12.19.0/';
   const $=id=>document.getElementById(id),box=$('login'),err=$('login-err');
   try{
-    const [{initializeApp},A,F]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore.js')]);
+    const [{initializeApp},A,F]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-firestore-lite.js')]);
     const app=initializeApp(cfg),auth=A.getAuth(app),db=F.getFirestore(app);
     const MSG={'auth/invalid-credential':'Email o password sbagliate.','auth/wrong-password':'Password sbagliata.','auth/user-not-found':'Nessun account con questa email.','auth/email-already-in-use':'Esiste già un account con questa email: usa Accedi.','auth/weak-password':'Password troppo corta: almeno 6 caratteri.','auth/invalid-email':'Email non valida.','auth/network-request-failed':'Sei senza rete. Riprova, o continua senza account.','auth/too-many-requests':'Troppi tentativi. Riprova tra qualche minuto.'};
     // Google. iPad e app dall'icona Home: Safari isola la memoria di firebaseapp.com (popup/redirect di Firebase

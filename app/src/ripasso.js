@@ -80,7 +80,7 @@ function finishTest() {
 async function drawSection(ctx, script, mode, none) {
   if (script === 'kanji' && needStrokes(S.sel.kanji.list)) {
     go('fx', { render: app => { app.innerHTML = progress() + '<p class="muted center" style="margin-top:14vh">…</p>'; } });
-    try { await loadExtraStrokes(); } catch (e) {}
+    try { await loadExtraStrokes(S.sel.kanji.list); } catch (e) {}
     if (!T) return;
   }
   let pool = testPool(script, mode);

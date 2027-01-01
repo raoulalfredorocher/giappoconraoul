@@ -1,7 +1,7 @@
 // Schermate: Home, sezioni, Alfabeto, scheda del kana/kanji, Kanji, Impostazioni, sezioni in arrivo.
-import { ROWS, WORDS, KANJI, KCATS, KMAP, WMAP, RO, romaji, kanjiSearch, wordSearch, itemOf } from './data.js';
+import { ROWS, WORDS, KANJI, KCATS, KMAP, WMAP, RO, romaji, kanjiSearch, wordSearch, itemOf, kanjiReady, loadKanjiData } from './data.js';
 import { S, device, saveDevice, setRows, setSetting, setKanjiSel, connected, resetAll, saveNow } from './store.js';
-import { tpl, check, hasTpl, loadExtraStrokes, strokesLoaded } from './recog.js';
+import { tpl, check, hasTpl, loadExtraStrokes, strokesLoadedFor } from './recog.js';
 import { eraseBtn } from './tool.js';
 import { fixHTML } from './fix.js';
 import { Pad, fitPad } from './pad.js';
@@ -33,9 +33,18 @@ function header() {
   $('#b-set').onclick = () => { if (view.name !== 'settings') go('settings'); };
   return $('#view');
 }
+// schermate che non usano il dizionario kanji/parole: si disegnano anche prima che sia caricato
+const NO_DICT = new Set(['home', 'section', 'alpha', 'settings', 'micdiag', 'soon']);
+let dictFail = false;
 export function render() {
   document.documentElement.lang = lang();
   const app = header();
+  if (!kanjiReady() && !dictFail && !NO_DICT.has(view.name)) { // dizionario non ancora pronto (di solito < 100 ms): si aspetta
+    app.innerHTML = '';
+    const v = view;
+    loadKanjiData().then(() => { if (view === v) render(); }, () => { dictFail = true; if (view === v) render(); });
+    return;
+  }
   const R = { home, section, alpha, sheet, wsheet, kanjiHome, kanjiMenu, kanjiList, kanjiAlpha, soon, settings, full, fullCat, micdiag: a => { view.leave = leaveMicDiag; renderMicDiag(a, () => go('settings', { ret: view.ret })); }, fx: a => view.render(a), ex: renderExercise, talk: a => renderTalk(a, () => view.name) }[view.name] || home;
   R(app);
 }
@@ -136,10 +145,10 @@ function sheet(app) {
   const list = isK ? (view.list || KANJI.map(k => k.k)) : ROWS[sc].filter(r => !r.y).flatMap(r => r.chars);
   const i = list.indexOf(ch), prev = list[i - 1], next = list[i + 1];
   const kj = isK ? KMAP.get(ch) : null;
-  const noPad = isK && !hasTpl(ch) && strokesLoaded(); // kanji senza modello KanjiVG: solo lettura e ascolto
+  const noPad = isK && !hasTpl(ch) && strokesLoadedFor(ch); // kanji senza modello KanjiVG: solo lettura e ascolto
   if (isK && !hasTpl(ch) && !noPad) { // tratti dei kanji dell'Alfabeto Kanji: file a parte
     app.innerHTML = `<div class="narrow">${top('')}<p class="muted center" style="margin-top:12vh">…</p></div>`; wireBack(view.from === 'kanjiAlpha' ? ['kanjiAlpha'] : ['kanjiList']);
-    const v = view; loadExtraStrokes().then(ok => { if (view === v && ok) render(); }); return;
+    const v = view; loadExtraStrokes([ch]).then(ok => { if (view === v && ok) render(); }); return;
   }
   const say = kj ? kj.yomi : ch;
   const words = isK ? [] : WORDS[sc].filter(w => w.chars.includes(ch)).sort((a, b) => a.chars.length - b.chars.length).slice(0, 3);
@@ -232,18 +241,22 @@ function kanjiAlpha(app) {
     res.innerHTML = (ks.length ? head(t('kKanji'), ks.length) + `<div class="kgrid ka">${ks.map(card).join('')}</div>` : '')
       + (ws.length ? head(t('kWords'), ws.length) + `<div class="kgrid ka wg">${ws.map(wcard).join('')}</div>` : '')
       + (qq && !ks.length && !ws.length ? `<p class="muted center">${esc(t('kNone'))}</p>` : '');
-    const list = ks.map(k => k.k), wl = ws.map(w => w.k);
-    $$('#ka-res [data-ch]').forEach(b => (b.onclick = () => go('sheet', { script: 'kanji', ch: b.dataset.ch, from: 'kanjiAlpha', list })));
-    $$('#ka-res [data-w]').forEach(b => (b.onclick = () => go('wsheet', { w: b.dataset.w, list: wl })));
-    $$('#ka-res [data-pick]').forEach(b => (b.onclick = () => {
-      const c = b.dataset.pick, cur = S.sel.kanji.list.slice(), i = cur.indexOf(c);
-      if (i >= 0) cur.splice(i, 1); else cur.push(c);
-      setKanjiSel(cur);
-      const on = i < 0; b.setAttribute('aria-checked', on); b.parentElement.classList.toggle('on', on);
-      if (on) loadExtraStrokes(); // pronto per l'allenamento
-    }));
+    list = ks.map(k => k.k); wl = ws.map(w => w.k);
   };
-  q.oninput = () => { kQuery = q.value; draw(); };
+  let list = [], wl = [], kT = 0;
+  // un solo gestore per tutte le card (non uno per card a ogni tasto)
+  res.onclick = e => {
+    const b = e.target.closest('[data-ch],[data-w],[data-pick]'); if (!b || !res.contains(b)) return;
+    if (b.dataset.ch) return go('sheet', { script: 'kanji', ch: b.dataset.ch, from: 'kanjiAlpha', list });
+    if (b.dataset.w) return go('wsheet', { w: b.dataset.w, list: wl });
+    const c = b.dataset.pick, cur = S.sel.kanji.list.slice(), i = cur.indexOf(c);
+    if (i >= 0) cur.splice(i, 1); else cur.push(c);
+    setKanjiSel(cur);
+    const on = i < 0; b.setAttribute('aria-checked', on); b.parentElement.classList.toggle('on', on);
+    if (on) loadExtraStrokes([c]); // pronto per l'allenamento
+  };
+  // si cerca quando si smette di scrivere per 120 ms (non a ogni tasto)
+  q.oninput = () => { kQuery = q.value; clearTimeout(kT); kT = setTimeout(() => { if (res.isConnected) draw(); }, 120); };
   q.onkeydown = e => { if (e.key === 'Enter') q.blur(); };
   draw();
   if (!kQuery && matchMedia('(pointer:fine)').matches) q.focus();
@@ -265,7 +278,7 @@ function wsheet(app) {
   if (prev) $('#k-prev').onclick = () => go('wsheet', { ...view, w: prev });
   if (next) $('#k-next').onclick = () => go('wsheet', { ...view, w: next });
   $('#k-say').onclick = () => speak(w.yomi);
-  $('#w-pick').onclick = () => { const cur = S.sel.kanji.list.filter(x => x !== w.k); if (!on) cur.push(w.k); setKanjiSel(cur); if (!on) loadExtraStrokes(); render(); };
+  $('#w-pick').onclick = () => { const cur = S.sel.kanji.list.filter(x => x !== w.k); if (!on) cur.push(w.k); setKanjiSel(cur); if (!on) loadExtraStrokes([w.k]); render(); };
   $$('[data-ch]').forEach(b => (b.onclick = () => go('sheet', { script: 'kanji', ch: b.dataset.ch, from: 'kanjiAlpha', list: ks.map(k => k.k) })));
 }
 // categorie comprimibili; quelle aperte restano aperte su questo dispositivo

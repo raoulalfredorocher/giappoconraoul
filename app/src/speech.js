@@ -89,6 +89,8 @@ function waSpeak(src, text, times, my) {
     if (c.state !== 'running') return false;
   }
   let get = bufs.get(src);
+  if (get) { bufs.delete(src); bufs.set(src, get); } // usata di recente: in fondo alla coda
+  else if (bufs.size >= 100) bufs.delete(bufs.keys().next().value); // al massimo 100 voci decodificate in memoria
   if (!get) { get = fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((res, rej) => c.decodeAudioData(b, res, rej))); bufs.set(src, get); }
   let i = 0;
   const play = () => get.then(b => {

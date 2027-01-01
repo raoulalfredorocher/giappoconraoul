@@ -33,16 +33,24 @@ function sdistRev(a, b) { let d = 0; for (let i = 0; i < RN; i++) d += Math.hypo
 const TPLC = {};
 let svgEl = null, pathEl = null;
 export function hasTpl(ch) { return !!SD[ch]; }
-// tratti degli altri kanji jōyō (Alfabeto Kanji): un file a parte, caricato una volta quando serve
-let extraP = null, extraOk = false;
-export function loadExtraStrokes() {
-  const one = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => { for (const k in j) if (!SD[k]) SD[k] = j[k]; });
-  if (!extraP) extraP = Promise.all([one('data/kanji-strokes.json'), one('data/kanji-strokes-2.json')]).then(() => (extraOk = true)).catch(e => { extraP = null; return false; });
-  return extraP;
+// tratti degli altri kanji (Alfabeto Kanji): 32 file a blocchi in data/strokes/ (gruppo = codepoint % 32),
+// si scaricano solo i blocchi dei caratteri che servono (generati da app/tools/strokes-split.js)
+export const strokeChunk = c => String(c.codePointAt(0) % 32).padStart(2, '0');
+const chunkP = new Map(), chunkOk = new Set();
+function loadChunk(id) {
+  if (!chunkP.has(id)) chunkP.set(id, fetch(`data/strokes/${id}.json?v=__DV__`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(j => { for (const k in j) if (!SD[k]) SD[k] = j[k]; chunkOk.add(id); }).catch(e => { chunkP.delete(id); throw e; }));
+  return chunkP.get(id);
 }
-export const needStrokes = list => !extraOk && list.some(w => [...w].some(c => !SD[c]));
+const missing = list => { const need = new Set(); for (const w of list || []) for (const c of w) if (!SD[c] && !chunkOk.has(strokeChunk(c))) need.add(strokeChunk(c)); return need; };
+// carica i tratti dei caratteri di list (parole o kanji); true se tutto caricato
+export function loadExtraStrokes(list) {
+  return Promise.all([...missing(list)].map(loadChunk)).then(() => true, () => false);
+}
+export const needStrokes = list => missing(list).size > 0;
+// true se i tratti di ch sono già stati cercati (se ancora manca, il kanji non ha modello KanjiVG)
+export const strokesLoadedFor = ch => [...ch].every(c => !!SD[c] || chunkOk.has(strokeChunk(c)));
 // una parola si può scrivere solo se c'è il modello di ogni carattere
-export const strokesLoaded = () => extraOk;
 export const canWrite = w => [...w].every(c => !!SD[c]);
 export function tpl(ch) {
   if (TPLC[ch]) return TPLC[ch];

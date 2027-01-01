@@ -3,9 +3,6 @@ import WH from './words-hira.js';
 import WK from './words-kata.js';
 import KL from '../data/kanji-list.txt';
 import SJ from '../data/strokes-kanji.json';
-import KD from '../data/kanji-dict.json';
-import KX from '../data/kanji-extra.json';
-import WJ from '../data/words-kanji.json';
 
 // Righe in hiragana: le righe katakana si ricavano spostando il codice Unicode (+0x60).
 const HROWS = [
@@ -99,19 +96,34 @@ export const KANJI = KCATS.flatMap(c => c.items);
 const BASE = new Map(KANJI.map(k => [k.k, k]));
 const fold = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 // + 806 kanji jinmeiyō (nomi propri e forme antiche, ext: true)
-export const KALL = [...KD, ...KX.map(r => [...r, 1])].map(([k, yomi, it, on, kun, ext]) => {
-  const b = BASE.get(k);
-  const o = b || { k, yomi, it, ro: romaji(yomi) };
-  o.on = on ? on.split(' ') : []; o.kun = kun ? kun.split(' ') : []; o.base = !!b; o.ext = !!ext;
-  o.rk = [...new Set([o.yomi, ...o.on, ...o.kun].filter(Boolean).map(r => roNorm(romaji(r))))];
-  o.ik = fold(o.it).split(/[;,()]/).map(x => x.trim()).filter(Boolean);
-  return o;
-});
-export const KMAP = new Map(KALL.map(k => [k.k, k]));
-// Parole e composti comuni (JMdict): scrittura, lettura in kana, significato in italiano
-export const WALL = WJ.map(([k, yomi, it], i) => ({ k, yomi, it, ro: romaji(yomi), word: true, n: i, rk: roNorm(romaji(yomi)), kana: toHira(yomi),
-  ik: fold(it).split(/[;,()]/).map(x => x.trim()).filter(Boolean) }));
-export const WMAP = new Map(WALL.map(w => [w.k, w]));
+// Dizionario kanji e parole: file JSON a parte (non nel bundle), caricati subito dopo il primo disegno (loadKanjiData).
+export let KALL = [], KMAP = new Map(), WALL = [], WMAP = new Map();
+let kdP = null, kdReady = false;
+const kdSubs = [];
+export const kanjiReady = () => kdReady;
+// f viene chiamata quando il dizionario è pronto (subito, se lo è già)
+export function onKanjiData(f) { if (kdReady) f(); else kdSubs.push(f); }
+function buildKanji(KD, KX, WJ) {
+  KALL = [...KD, ...KX.map(r => [...r, 1])].map(([k, yomi, it, on, kun, ext]) => {
+    const b = BASE.get(k);
+    const o = b || { k, yomi, it, ro: romaji(yomi) };
+    o.on = on ? on.split(' ') : []; o.kun = kun ? kun.split(' ') : []; o.base = !!b; o.ext = !!ext;
+    o.rk = [...new Set([o.yomi, ...o.on, ...o.kun].filter(Boolean).map(r => roNorm(romaji(r))))];
+    o.ik = fold(o.it).split(/[;,()]/).map(x => x.trim()).filter(Boolean);
+    return o;
+  });
+  KMAP = new Map(KALL.map(k => [k.k, k]));
+  // Parole e composti comuni (JMdict): scrittura, lettura in kana, significato in italiano
+  WALL = WJ.map(([k, yomi, it], i) => ({ k, yomi, it, ro: romaji(yomi), word: true, n: i, rk: roNorm(romaji(yomi)), kana: toHira(yomi),
+    ik: fold(it).split(/[;,()]/).map(x => x.trim()).filter(Boolean) }));
+  WMAP = new Map(WALL.map(w => [w.k, w]));
+}
+const getJ = f => fetch(f + '?v=__DV__').then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
+export function loadKanjiData() {
+  return kdP || (kdP = Promise.all(['app/data/kanji-dict.json', 'app/data/kanji-extra.json', 'app/data/words-kanji.json'].map(getJ))
+    .then(([KD, KX, WJ]) => { buildKanji(KD, KX, WJ); kdReady = true; for (const f of kdSubs.splice(0)) try { f(); } catch (e) {} return true; })
+    .catch(e => { kdP = null; throw e; }));
+}
 // un elemento scelto: kanji o parola
 export const itemOf = c => KMAP.get(c) || WMAP.get(c);
 const prep = q => { q = String(q || '').trim(); const kana = /[ぁ-ヿ]/.test(q); return { q, kana, r: roNorm(kana ? romaji(q) : q), f: fold(q).replace(/\s+/g, ' ') }; };

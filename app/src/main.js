@@ -4,9 +4,12 @@ import { render, applyTheme, view, pdfAvail } from './views.js';
 import { exItem } from './exercise.js';
 import { audioFor, speak } from './speech.js';
 import { toolMode, setTool } from './tool.js';
+import { loadKanjiData } from './data.js';
 
 applyTheme();
 render();
+// dizionario kanji e parole (file a parte): si carica subito dopo il primo disegno
+setTimeout(() => loadKanjiData().catch(() => {}), 0);
 
 onRemoteChange(() => { applyTheme(); if (!['ex', 'sheet', 'fx', 'talk'].includes(view.name) && !(document.activeElement && document.activeElement.id === 'ka-q')) render(); });
 addEventListener('jca-sync-ready', () => { if (window.JCA_SYNC) connect(window.JCA_SYNC).then(() => { if (view.name === 'settings') render(); }); });
