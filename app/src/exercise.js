@@ -1,7 +1,7 @@
 // Esercizi: Allenamento (lettere / audio), Vocabolario (scrittura / audio), Kanji (scrivi / simbolo / audio).
 import { eraseBtn } from './tool.js';
 import { fixHTML } from './fix.js';
-import { ROWS, WORDS, KANJI, KMAP, RO, romaji, roNorm, rowOf, homophones, itemOf } from './data.js';
+import { ROWS, WORDS, KANJI, KMAP, KALL, WALL, RO, romaji, roNorm, rowOf, homophones, itemOf } from './data.js';
 import { S, device, record, deal, dealAgain, stat, setUi } from './store.js';
 import { check, hasTpl, loadExtraStrokes, needStrokes, canWrite } from './recog.js';
 import { Pad, fitPad } from './pad.js';
@@ -334,14 +334,23 @@ function labelFor(c) {
   return s && (s.box || 0) >= 3 ? '' : roOf(c);
 }
 // ---- controllo ----
-function itNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s']/g, ' ').replace(/\b(il|lo|la|i|gli|le|un|uno|una|di|del|della|dei|delle|l|un')\b/g, ' ').replace(/\b[lu]n?'/g, '').replace(/\s+/g, ' ').trim(); }
+const itFold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s']/g, ' ');
+// senza articoli; se la risposta è SOLO un articolo o una preposizione ("uno", "di là") resta com'è
+function itNorm(s) {
+  const f = itFold(s), n = f.replace(/\b(il|lo|la|i|gli|le|un|uno|una|di|del|della|dei|delle|l|un')\b/g, ' ').replace(/\b[lu]n?'/g, '').replace(/\s+/g, ' ').trim();
+  return n || f.replace(/'/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const altsOf = it => String(it || '').replace(/\([^)]*\)/g, '').split(/[,;/]| o /).map(itNorm).filter(Boolean);
+// significati di tutti i kanji e le parole: un "refuso" che è un'altra parola vera non vale
+let KNOWN = null;
+const known = () => KNOWN || (KNOWN = new Set([...KALL, ...WALL].flatMap(k => altsOf(k.it))));
 function lev(a, b) { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = [...Array(n + 1).keys()]; for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
 export function meaningOk(ans, it) {
   const x = itNorm(ans); if (!x) return false;
-  const alts = it.replace(/\([^)]*\)/g, '').split(/[,;/]| o /).map(itNorm).filter(Boolean);
+  const alts = altsOf(it), other = !alts.includes(x) && known().has(x);
   for (const a of alts) {
     if (x === a) return true;
-    if (lev(x, a) / Math.max(x.length, a.length) <= 0.25) return true;
+    if (!other && lev(x, a) / Math.max(x.length, a.length) <= 0.25) return true;
     if (a.length >= 4 && ` ${x} `.includes(` ${a} `)) return true;
     if (x.length >= 4 && ` ${a} `.includes(` ${x} `)) return true;
   }
